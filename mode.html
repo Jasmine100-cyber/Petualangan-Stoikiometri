@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pilih Mode — Stoikiometri Interaktif</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+body { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:40px 20px; }
+
+.back-link {
+  display:inline-flex; align-items:center; gap:6px;
+  color:var(--text-muted); font-size:13px; text-decoration:none;
+  margin-bottom:36px; transition:color 0.2s; align-self:flex-start;
+}
+.back-link:hover { color:var(--primary); }
+
+.page-header { text-align:center; margin-bottom:44px; }
+.badge {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(14,165,233,0.1); border:1px solid rgba(14,165,233,0.3);
+  border-radius:100px; padding:6px 18px;
+  font-size:12px; color:var(--primary); margin-bottom:18px;
+  font-family:var(--font-display); text-transform:uppercase; letter-spacing:1px;
+}
+.page-title {
+  font-family:var(--font-display);
+  font-size:clamp(1.8rem,4vw,2.8rem);
+  font-weight:800; color:#fff; margin-bottom:10px;
+}
+.light-mode .page-title {
+  color:#222;
+  text-shadow:0 2px 8px rgba(14,165,233,0.08);
+}
+.page-sub { font-size:15px; color:var(--text-muted); max-width:420px; margin:0 auto; }
+
+.mode-cards {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:24px; max-width:720px; width:100%;
+}
+@media(max-width:600px){ .mode-cards{grid-template-columns:1fr;} }
+
+.mode-card {
+  background:var(--card); border:1px solid var(--card-border);
+  border-radius:20px; padding:32px; position:relative; overflow:hidden;
+  transition:all 0.3s ease;
+}
+.mode-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:linear-gradient(90deg,var(--primary),var(--secondary));
+  opacity:0; transition:opacity 0.3s;
+}
+.mode-card:hover { border-color:rgba(14,165,233,0.4); transform:translateY(-5px); box-shadow:0 24px 64px rgba(14,165,233,0.12); }
+.mode-card:hover::before { opacity:1; }
+.mode-card.guru-card:hover { border-color:rgba(16,185,129,0.4); box-shadow:0 24px 64px rgba(16,185,129,0.12); }
+.mode-card.guru-card::before { background:linear-gradient(90deg,var(--secondary),#06b6d4); }
+
+.mode-icon { font-size:44px; margin-bottom:16px; display:block; }
+.mode-title { font-family:var(--font-display); font-size:20px; font-weight:700; color:#fff; margin-bottom:8px; }
+.mode-desc { font-size:13px; color:var(--text-muted); line-height:1.55; margin-bottom:24px; }
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div id="toast" class="toast"></div>
+
+<div class="mode-toggle-wrap" style="position:fixed;top:12px;right:12px;left:auto;z-index:999;">
+  <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+</div>
+
+<a href="index.html" class="back-link" onclick="navigateTo('index.html');return false;">← Kembali ke Beranda</a>
+
+<div class="page-header">
+  <div class="badge">Pilih Mode Akses</div>
+  <h1 class="page-title">Kamu masuk sebagai?</h1>
+  <p class="page-sub">Pilih mode yang sesuai untuk memulai pengalaman belajarmu</p>
+</div>
+
+<div class="mode-cards">
+  <!-- SISWA -->
+  <div class="mode-card">
+    <span class="mode-icon">🧑‍🎓</span>
+    <div class="mode-title">Mode Siswa</div>
+    <div class="mode-desc">Masukkan namamu dan mulai perjalanan belajar stoikiometri yang interaktif dan menyenangkan</div>
+    <div class="form-group">
+      <label class="form-label">Nama Lengkap</label>
+      <input type="text" class="form-input" id="student-name" placeholder="Masukkan nama kamu..." onkeydown="if(event.key==='Enter')startStudent()">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="startStudent()">🚀 Mulai Pembelajaran</button>
+  </div>
+
+  <!-- GURU -->
+  <div class="mode-card guru-card">
+    <span class="mode-icon">👩‍🏫</span>
+    <div class="mode-title">Mode Guru</div>
+    <div class="mode-desc">Pantau progress siswa secara real-time, lihat skor pretest &amp; latihan, serta analisis perkembangan belajar</div>
+    <div class="form-group">
+      <label class="form-label">Nama Guru</label>
+      <input type="text" class="form-input" id="guru-name" placeholder="Nama guru...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-input" id="guru-pass" placeholder="guru123" onkeydown="if(event.key==='Enter')loginGuru()">
+    </div>
+    <button class="btn btn-secondary btn-full" onclick="loginGuru()">📊 Masuk Dashboard</button>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+initParticles();
+
+// Mode toggle
+const modeBtn = document.getElementById('mode-toggle');
+function setMode(mode) {
+  if (mode === 'light') {
+    document.documentElement.classList.add('light-mode');
+    modeBtn.textContent = '☀️';
+  } else {
+    document.documentElement.classList.remove('light-mode');
+    modeBtn.textContent = '🌙';
+  }
+  localStorage.setItem('stoiki_mode', mode);
+}
+modeBtn.onclick = function() {
+  const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+  setMode(current === 'light' ? 'dark' : 'light');
+};
+setMode(localStorage.getItem('stoiki_mode') || 'dark');
+
+function startStudent() {
+  const name = document.getElementById('student-name').value.trim();
+  if (!name) { showToast('⚠️ Masukkan nama kamu dulu!'); return; }
+
+  const student = {
+    id: Date.now(),
+    name,
+    stage: 'pretest',
+    pretestScore: null,
+    latihanScore: null,
+    online: true,
+    startTime: new Date().toISOString()
+  };
+  DB.upsertStudent(student);
+  navigateTo('pretest.html');
+}
+
+function loginGuru() {
+  const name = document.getElementById('guru-name').value.trim();
+  const pass = document.getElementById('guru-pass').value;
+  if (!name) { showToast('⚠️ Masukkan nama guru!'); return; }
+  if (pass !== 'guru123') { showToast('❌ Password salah! Gunakan: guru123'); return; }
+  sessionStorage.setItem('stoiki_guru', name);
+  navigateTo('dashboard.html');
+}
+</script>
+</body>
+</html>

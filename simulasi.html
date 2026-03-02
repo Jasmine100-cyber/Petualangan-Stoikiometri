@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚗️ BalanceLab — Penyetaraan Reaksi Kimia</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #0f1e38;
+  --card: #16161f;
+  --border: #2a2a3a;
+  --border2: #333348;
+  --text: #e8e8f0;
+  --muted: #7070a0;
+  --primary: #6c63ff;
+  --primary2: #8b85ff;
+  --green: #22d3a0;
+  --red: #ff5c6a;
+  --amber: #f59e0b;
+  --blue: #38bdf8;
+  --font-h: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+.light-mode {
+  --bg: #f7fafc;
+  --bg2: #e2e8f0;
+  --bg3: #cbd5e1;
+  --card: #ffffff;
+  --border: #cbd5e1;
+  --border2: #a0aec0;
+  --text: #222;
+  --muted: #4b5563;
+  --primary: #0ea5e9;
+  --primary2: #4299e1;
+  --green: #10b981;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --blue: #3182ce;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Noise overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* Grid bg */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+
+/* Glow blobs */
+.blob {
+  position: fixed; border-radius: 50%;
+  filter: blur(80px); pointer-events: none; z-index: 0; opacity: 0.12;
+}
+.blob1 { width: 500px; height: 500px; background: var(--primary); top: -150px; left: -100px; }
+.blob2 { width: 400px; height: 400px; background: var(--green); bottom: 0; right: -100px; }
+
+.wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* Mode toggle button */
+.mode-toggle-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mode-toggle-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  transform: scale(1.05);
+}
+
+/* Header */
+.hdr { text-align: center; padding: 40px 0 32px; }
+.hdr-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(108,99,255,0.12); border: 1px solid rgba(108,99,255,0.3);
+  border-radius: 100px; padding: 5px 14px; font-size: 12px;
+  color: var(--primary2); font-family: var(--font-mono); margin-bottom: 16px;
+  letter-spacing: 0.05em;
+}
+.hdr h1 {
+  font-family: var(--font-h); font-size: clamp(30px, 6vw, 52px);
+  font-weight: 800; line-height: 1.1; letter-spacing: -0.02em;
+}
+.hdr h1 span { color: var(--primary2); }
+.hdr p { color: var(--muted); font-size: 15px; margin-top: 10px; max-width: 500px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+
+/* Stats bar */
+.stats-bar {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px;
+}
+.stat-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 100px; padding: 7px 16px; font-size: 13px;
+  font-family: var(--font-mono);
+}
+.stat-pill .sp-icon { font-size: 16px; }
+.stat-pill .sp-val { font-weight: 700; color: var(--primary2); }
+.stat-pill .sp-lbl { color: var(--muted); font-size: 11px; }
+
+/* Level tabs */
+.level-tabs {
+  display: flex; gap: 8px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap;
+}
+.level-tab {
+  padding: 7px 18px; border-radius: 8px; font-size: 12px; font-family: var(--font-h);
+  font-weight: 700; cursor: pointer; border: 1px solid var(--border);
+  background: var(--card); color: var(--muted); transition: all 0.2s; letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.level-tab:hover { border-color: var(--primary); color: var(--primary2); }
+.level-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Main card */
+.main-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; overflow: hidden; margin-bottom: 20px;
+}
+
+.card-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 24px; border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(108,99,255,0.08), transparent);
+}
+.card-title { font-family: var(--font-h); font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.timer-display {
+  font-family: var(--font-mono); font-size: 18px; font-weight: 700;
+  color: var(--amber); background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.25); border-radius: 8px;
+  padding: 5px 12px; letter-spacing: 0.05em;
+}
+.timer-display.danger { color: var(--red); background: rgba(255,92,106,0.1); border-color: rgba(255,92,106,0.25); animation: pulse 0.5s ease infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+/* Reaction name */
+.rxn-name {
+  text-align: center; padding: 20px 24px 0;
+  font-size: 13px; color: var(--muted); font-family: var(--font-mono); letter-spacing: 0.05em;
+}
+
+/* Equation display */
+.eq-display {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 8px; padding: 24px; min-height: 100px;
+}
+.eq-arrow {
+  font-family: var(--font-mono); font-size: 28px; color: var(--muted);
+  padding: 0 4px; flex-shrink: 0;
+}
+.eq-plus {
+  font-family: var(--font-mono); font-size: 22px; color: var(--muted); padding: 0 2px;
+}
+
+/* Compound block */
+.compound-block {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.cb-formula {
+  font-family: var(--font-mono); font-size: clamp(16px, 3.5vw, 22px);
+  font-weight: 700; color: var(--text);
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 8px 16px; white-space: nowrap;
+}
+.cb-formula sub { font-size: 0.65em; }
+.cb-controls {
+  display: flex; align-items: center; gap: 6px;
+}
+.cb-btn {
+  width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border2);
+  background: var(--bg2); color: var(--text); font-size: 18px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; font-family: var(--font-mono); flex-shrink: 0;
+}
+.cb-btn:hover { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(1.1); }
+.cb-btn:active { transform: scale(0.95); }
+.cb-input {
+  width: 44px; height: 30px; text-align: center;
+  background: var(--bg); border: 1px solid var(--border2);
+  border-radius: 6px; color: var(--text); font-family: var(--font-mono);
+  font-size: 15px; font-weight: 700; outline: none;
+  transition: border-color 0.2s;
+}
+.cb-input:focus { border-color: var(--primary); }
+
+/* Atom counter */
+.atom-counter {
+  padding: 0 24px 24px;
+}
+.ac-title {
+  font-family: var(--font-h); font-size: 11px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+.ac-rows { display: flex; flex-direction: column; gap: 8px; }
+.ac-row {
+  display: grid; grid-template-columns: 28px 1fr 40px 40px 1fr;
+  gap: 8px; align-items: center;
+}
+.ac-el {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  color: var(--muted); text-align: center;
+}
+.ac-bar-wrap {
+  height: 6px; background: var(--bg2); border-radius: 3px; overflow: hidden; position: relative;
+}
+.ac-bar {
+  height: 100%; border-radius: 3px;
+  transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+}
+.ac-bar.left { margin-left: auto; }
+.ac-count {
+  font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+  text-align: center; transition: color 0.3s;
+}
+.ac-count.left { text-align: right; }
+.ac-count.right { text-align: left; }
+.balanced { color: var(--green); }
+.unbalanced { color: var(--red); }
+.bar-green { background: var(--green); }
+.bar-red { background: var(--red); }
+.ac-equals { text-align: center; font-family: var(--font-mono); font-size: 14px; color: var(--muted); }
+
+/* Status banner */
+.status-banner {
+  margin: 0 24px 24px;
+  border-radius: 12px; padding: 14px 18px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 500;
+  transition: all 0.3s;
+}
+.status-banner.checking {
+  background: rgba(112,112,160,0.08); border: 1px solid var(--border);
+  color: var(--muted);
+}
+.status-banner.correct {
+  background: rgba(34,211,160,0.08); border: 1px solid rgba(34,211,160,0.3);
+  color: var(--green); animation: slideIn 0.4s ease;
+}
+.status-banner.wrong {
+  background: rgba(255,92,106,0.08); border: 1px solid rgba(255,92,106,0.3);
+  color: var(--red);
+}
+@keyframes slideIn { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.status-icon { font-size: 20px; flex-shrink: 0; }
+
+/* Concept box */
+.concept-box {
+  margin: 0 24px 24px;
+  background: rgba(108,99,255,0.06); border: 1px solid rgba(108,99,255,0.2);
+  border-radius: 12px; padding: 16px 18px;
+  display: none;
+}
+.concept-box.visible { display: block; animation: slideIn 0.5s ease; }
+.concept-box h4 {
+  font-family: var(--font-h); font-size: 13px; font-weight: 700;
+  color: var(--primary2); text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.concept-box p { font-size: 13px; line-height: 1.7; color: var(--muted); }
+.concept-box p strong { color: var(--text); }
+
+/* Card actions */
+.card-actions {
+  display: flex; gap: 10px; padding: 0 24px 24px; flex-wrap: wrap;
+}
+.btn {
+  padding: 10px 20px; border-radius: 10px; font-family: var(--font-h);
+  font-size: 13px; font-weight: 700; cursor: pointer; border: none;
+  transition: all 0.2s; letter-spacing: 0.03em; display: flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary2); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(108,99,255,0.3); }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--primary); color: var(--primary2); }
+.btn-green { background: var(--green); color: #0a0a0f; }
+.btn-green:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(34,211,160,0.3); }
+
+/* Progress */
+.progress-row {
+  display: flex; align-items: center; gap: 12px; padding: 0 24px 20px;
+}
+.progress-lbl { font-size: 12px; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; }
+.progress-track { flex: 1; height: 4px; background: var(--bg2); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--green)); border-radius: 2px; transition: width 0.5s ease; }
+
+/* Score history */
+.history-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px 24px;
+}
+.history-card h3 {
+  font-family: var(--font-h); font-size: 14px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 14px;
+}
+.history-list { display: flex; flex-direction: column; gap: 6px; }
+.history-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; border-radius: 8px; background: var(--bg2);
+  font-size: 13px; font-family: var(--font-mono);
+}
+.hi-rxn { color: var(--muted); }
+.hi-time { color: var(--amber); }
+.hi-score { color: var(--green); font-weight: 700; }
+
+/* Success animation */
+.confetti-wrap {
+  position: fixed; inset: 0; pointer-events: none; z-index: 999;
+}
+.confetti-piece {
+  position: absolute; width: 8px; height: 8px; border-radius: 2px;
+  animation: confettiFall 1.5s ease-out forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* Hint */
+.hint-box {
+  margin: 0 24px 16px;
+  background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.2);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 13px; color: #7dd3fc; line-height: 1.6; display: none;
+}
+.hint-box.visible { display: block; animation: slideIn 0.3s ease; }
+
+@media (max-width: 600px) {
+  .ac-row { grid-template-columns: 22px 1fr 34px 34px 1fr; gap: 5px; }
+  .eq-display { gap: 6px; padding: 16px; }
+  .card-actions { gap: 8px; }
+  .btn { padding: 9px 14px; font-size: 12px; }
+}
+
+/* ========== NAVIGASI BAWAH ========== */
+.bottom-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 32px 0 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.btn-kembali {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 28px; border-radius: 100px;
+  font-family: var(--font-body); font-size: 15px; font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: 2px solid rgba(108,99,255,0.35);
+  color: var(--primary);
+  transition: all 0.22s;
+  text-decoration: none;
+}
+.btn-kembali:hover {
+  background: rgba(108,99,255,0.1);
+  border-color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(108,99,255,0.2);
+}
+
+.btn-latihan {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 34px; border-radius: 100px;
+  font-family: var(--font-body); font-size: 15px; font-weight: 700;
+  cursor: pointer; border: none;
+  background: linear-gradient(135deg, #22d3a0, #6c63ff);
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(34,211,160,0.3);
+  transition: all 0.22s;
+  text-decoration: none;
+}
+.btn-latihan:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 14px 36px rgba(34,211,160,0.45);
+}
+
+.bottom-nav-center {
+  font-size: 12px; color: var(--muted);
+  text-align: center; line-height: 1.6;
+}
+.bottom-nav-center span {
+  display: block; color: var(--green); font-weight: 600; font-size: 13px;
+}
+
+@media(max-width:640px) {
+  .bottom-nav { flex-direction: column; align-items: stretch; }
+  .btn-kembali, .btn-latihan { justify-content: center; }
+  .bottom-nav-center { order: -1; }
+}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<div class="wrap">
+  <!-- Mode toggle -->
+  <div class="mode-toggle-wrap" style="position:fixed;top:12px;left:12px;z-index:999;">
+    <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+  </div>
+  <div class="hdr">
+    <div class="hdr-badge">⚗️ BalanceLab v2.0</div>
+    <h1>Setarakan <span>Reaksinya!</span></h1>
+    <p>Latihan penyetaraan persamaan reaksi kimia secara interaktif — pahami hukum kekekalan massa dengan visual langsung.</p>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-pill">
+      <span class="sp-icon">🏆</span>
+      <span class="sp-val" id="stat-score">0</span>
+      <span class="sp-lbl">POIN</span>
+    </div>
+    <div class="stat-pill">
+      <span class="sp-icon">✅</span>
+      <span class="sp-val" id="stat-solved">0</span>
+      <span class="sp-lbl">SELESAI</span>
+    </div>
+    <div class="stat-pill">
+      <span class="sp-icon">🔥</span>
+      <span class="sp-val" id="stat-streak">0</span>
+      <span class="sp-lbl">STREAK</span>
+    </div>
+    <div class="stat-pill">
+      <span class="sp-icon">⚡</span>
+      <span class="sp-val" id="stat-best">—</span>
+      <span class="sp-lbl">WAKTU TERBAIK</span>
+    </div>
+  </div>
+
+  <div class="level-tabs">
+    <div class="level-tab active" data-level="mudah" onclick="setLevel('mudah',this)">🌱 Mudah</div>
+    <div class="level-tab" data-level="sedang" onclick="setLevel('sedang',this)">🔥 Sedang</div>
+    <div class="level-tab" data-level="sulit" onclick="setLevel('sulit',this)">💀 Sulit</div>
+  </div>
+
+  <div class="main-card">
+    <div class="card-header">
+      <div class="card-title" id="card-title">Soal #1 — Level Mudah</div>
+      <div class="timer-display" id="timer-display">00:00</div>
+    </div>
+
+    <div class="rxn-name" id="rxn-name">Reaksi Besi dengan Oksigen</div>
+    <div class="eq-display" id="eq-display"><!-- Generated by JS --></div>
+
+    <div class="atom-counter">
+      <div class="ac-title">⚖️ Keseimbangan Atom — Kiri (Reaktan) vs Kanan (Produk)</div>
+      <div class="ac-rows" id="atom-rows"><!-- Generated by JS --></div>
+    </div>
+
+    <div class="status-banner checking" id="status-banner">
+      <span class="status-icon">🔄</span>
+      <span id="status-text">Atur koefisien hingga jumlah atom di kedua sisi setara.</span>
+    </div>
+
+    <div class="hint-box" id="hint-box"></div>
+
+    <div class="concept-box" id="concept-box">
+      <h4>💡 Konsep yang Dipelajari</h4>
+      <p id="concept-text"></p>
+    </div>
+
+    <div class="progress-row">
+      <span class="progress-lbl" id="progress-lbl">0 / 5</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="card-actions">
+      <button class="btn btn-primary" onclick="checkAnswer()">✔ Cek Jawaban</button>
+      <button class="btn btn-ghost" onclick="showHint()">💡 Petunjuk</button>
+      <button class="btn btn-ghost" onclick="resetCoefs()">↺ Reset</button>
+      <button class="btn btn-ghost" onclick="nextQuestion()">→ Soal Berikutnya</button>
+    </div>
+  </div>
+
+  <div class="history-card" id="history-card" style="display:none">
+    <h3>📋 Riwayat Jawaban</h3>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+  <!-- ===== NAVIGASI BAWAH: KEMBALI + LANJUT KE LATIHAN ===== -->
+  <div class="bottom-nav">
+    <button class="btn-kembali" onclick="handleKembali()">
+      ← Kembali
+    </button>
+
+    <div class="bottom-nav-center">
+      Selesai simulasi?
+      <span>Uji pemahamanmu di latihan ✨</span>
+    </div>
+
+    <button class="btn-latihan" onclick="handleLatihan()">
+      📝 Lanjut ke Latihan →
+    </button>
+  </div>
+
+</div>
+
+<script>
+/* ===== DATA SOAL ===== */
+const SOAL = {
+  mudah: [
+    {
+      name: "Reaksi Besi dengan Oksigen",
+      reactants: [
+        { formula: "Fe", atoms: {Fe:1} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "Fe₂O₃", atoms: {Fe:2, O:3} }
+      ],
+      answer: [4, 3, 2],
+      concept: "Reaksi ini menghasilkan karat (oksida besi). <strong>4Fe + 3O₂ → 2Fe₂O₃</strong>. Perhatikan: 4 atom Fe di kiri = 4 atom Fe di kanan (dalam 2 Fe₂O₃). 6 atom O di kiri (3×2) = 6 atom O di kanan (2×3).",
+      hint: "Coba koefisien NH₃ = 2 dulu, lalu sesuaikan Fe dan O₂."
+    },
+    {
+      name: "Reaksi Pembakaran Hidrogen",
+      reactants: [
+        { formula: "H₂", atoms: {H:2} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [2, 1, 2],
+      concept: "<strong>2H₂ + O₂ → 2H₂O</strong>. Pembakaran hidrogen menghasilkan air. 4 atom H kiri = 4 atom H kanan, 2 atom O kiri = 2 atom O kanan.",
+      hint: "Mulai dari produk H₂O = 2, lalu sesuaikan H₂ dan O₂."
+    },
+    {
+      name: "Reaksi Magnesium dengan Oksigen",
+      reactants: [
+        { formula: "Mg", atoms: {Mg:1} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "MgO", atoms: {Mg:1, O:1} }
+      ],
+      answer: [2, 1, 2],
+      concept: "<strong>2Mg + O₂ → 2MgO</strong>. Magnesium terbakar terang menghasilkan magnesium oksida. Koefisien 2 diperlukan agar atom O setara.",
+      hint: "Koefisien MgO = 2 membuat semuanya setara."
+    },
+    {
+      name: "Reaksi Natrium dengan Air",
+      reactants: [
+        { formula: "Na", atoms: {Na:1} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      products: [
+        { formula: "NaOH", atoms: {Na:1, O:1, H:1} },
+        { formula: "H₂", atoms: {H:2} }
+      ],
+      answer: [2, 2, 2, 1],
+      concept: "<strong>2Na + 2H₂O → 2NaOH + H₂</strong>. Natrium bereaksi keras dengan air. 4 atom H kiri = 2+2 = 4 atom H kanan.",
+      hint: "Coba mulai koefisien = 2 untuk Na, H₂O, dan NaOH."
+    },
+    {
+      name: "Sintesis Amonia",
+      reactants: [
+        { formula: "N₂", atoms: {N:2} },
+        { formula: "H₂", atoms: {H:2} }
+      ],
+      products: [
+        { formula: "NH₃", atoms: {N:1, H:3} }
+      ],
+      answer: [1, 3, 2],
+      concept: "<strong>N₂ + 3H₂ → 2NH₃</strong>. Ini adalah proses Haber-Bosch yang sangat penting untuk pupuk. 6 atom H di kiri (3×2) = 6 atom H di kanan (2×3).",
+      hint: "NH₃ = 2 memberi 6 H dan 2 N — sesuaikan reaktannya."
+    }
+  ],
+  sedang: [
+    {
+      name: "Pembakaran Metana",
+      reactants: [
+        { formula: "CH₄", atoms: {C:1, H:4} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "CO₂", atoms: {C:1, O:2} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [1, 2, 1, 2],
+      concept: "<strong>CH₄ + 2O₂ → CO₂ + 2H₂O</strong>. Pembakaran sempurna bahan bakar alam. Perhatikan keseimbangan C, H, dan O secara berurutan.",
+      hint: "Setarakan C dulu (masing-masing 1), lalu H (4 kiri = 4 kanan dengan 2H₂O), baru O."
+    },
+    {
+      name: "Pembakaran Etana",
+      reactants: [
+        { formula: "C₂H₆", atoms: {C:2, H:6} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "CO₂", atoms: {C:1, O:2} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [2, 7, 4, 6],
+      concept: "<strong>2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O</strong>. Etana adalah komponen LPG. Koefisien 7 pada O₂ diperlukan untuk menyeimbangkan 8+6=14 atom O di kanan.",
+      hint: "Setarakan C → H → O secara berurutan. O₂ biasanya diselesaikan terakhir."
+    },
+    {
+      name: "Reaksi Aluminium dengan Asam Sulfat",
+      reactants: [
+        { formula: "Al", atoms: {Al:1} },
+        { formula: "H₂SO₄", atoms: {H:2, S:1, O:4} }
+      ],
+      products: [
+        { formula: "Al₂(SO₄)₃", atoms: {Al:2, S:3, O:12} },
+        { formula: "H₂", atoms: {H:2} }
+      ],
+      answer: [2, 3, 1, 3],
+      concept: "<strong>2Al + 3H₂SO₄ → Al₂(SO₄)₃ + 3H₂</strong>. Al menggantikan H dalam asam. Perhatikan gugus SO₄ yang harus disamakan.",
+      hint: "Mulai dari Al₂(SO₄)₃ = 1, maka perlu 2 Al dan 3 H₂SO₄."
+    },
+    {
+      name: "Reaksi Besi dengan Asam Klorida",
+      reactants: [
+        { formula: "Fe", atoms: {Fe:1} },
+        { formula: "HCl", atoms: {H:1, Cl:1} }
+      ],
+      products: [
+        { formula: "FeCl₂", atoms: {Fe:1, Cl:2} },
+        { formula: "H₂", atoms: {H:2} }
+      ],
+      answer: [1, 2, 1, 1],
+      concept: "<strong>Fe + 2HCl → FeCl₂ + H₂</strong>. Reaksi logam dengan asam menghasilkan garam dan gas hidrogen.",
+      hint: "FeCl₂ punya 2 Cl, jadi butuh 2 HCl di kiri. H akan otomatis setara."
+    },
+    {
+      name: "Reaksi Dekomposisi Kalsium Karbonat",
+      reactants: [
+        { formula: "CaCO₃", atoms: {Ca:1, C:1, O:3} }
+      ],
+      products: [
+        { formula: "CaO", atoms: {Ca:1, O:1} },
+        { formula: "CO₂", atoms: {C:1, O:2} }
+      ],
+      answer: [1, 1, 1],
+      concept: "<strong>CaCO₃ → CaO + CO₂</strong>. Pemanasan batu kapur menghasilkan kapur tohor. Ini salah satu reaksi termudah — semua koefisien = 1!",
+      hint: "Semua koefisien = 1. Hitung atom: 1 Ca, 1 C, 3 O di kedua sisi."
+    }
+  ],
+  sulit: [
+    {
+      name: "Pembakaran Glukosa (Respirasi)",
+      reactants: [
+        { formula: "C₆H₁₂O₆", atoms: {C:6, H:12, O:6} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "CO₂", atoms: {C:1, O:2} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [1, 6, 6, 6],
+      concept: "<strong>C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O</strong>. Ini adalah persamaan respirasi seluler! Glukosa dioksidasi menghasilkan energi, CO₂, dan air.",
+      hint: "Koefisien C₆H₁₂O₆ = 1 → butuh 6CO₂ dan 6H₂O → cek O total."
+    },
+    {
+      name: "Reaksi Kalium Permanganat dengan HCl",
+      reactants: [
+        { formula: "KMnO₄", atoms: {K:1, Mn:1, O:4} },
+        { formula: "HCl", atoms: {H:1, Cl:1} }
+      ],
+      products: [
+        { formula: "KCl", atoms: {K:1, Cl:1} },
+        { formula: "MnCl₂", atoms: {Mn:1, Cl:2} },
+        { formula: "H₂O", atoms: {H:2, O:1} },
+        { formula: "Cl₂", atoms: {Cl:2} }
+      ],
+      answer: [2, 16, 2, 2, 8, 5],
+      concept: "<strong>2KMnO₄ + 16HCl → 2KCl + 2MnCl₂ + 8H₂O + 5Cl₂</strong>. Reaksi redoks kompleks di mana Mn(VII) tereduksi menjadi Mn(II) dan Cl⁻ teroksidasi menjadi Cl₂.",
+      hint: "Ini reaksi redoks. Mulai dari Mn dan K, lalu seimbangkan O dengan H₂O, baru seimbangkan H dan Cl."
+    },
+    {
+      name: "Reaksi Pembakaran Propana",
+      reactants: [
+        { formula: "C₃H₈", atoms: {C:3, H:8} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "CO₂", atoms: {C:1, O:2} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [1, 5, 3, 4],
+      concept: "<strong>C₃H₈ + 5O₂ → 3CO₂ + 4H₂O</strong>. Propana adalah komponen LPG. 10 atom O di kanan (6+4) = 10 atom O di kiri (5×2).",
+      hint: "C₃H₈ = 1 → 3CO₂ (C setara) → 4H₂O (H setara: 8=8) → hitung O total."
+    },
+    {
+      name: "Sintesis Asam Nitrat (Ostwald)",
+      reactants: [
+        { formula: "NH₃", atoms: {N:1, H:3} },
+        { formula: "O₂", atoms: {O:2} }
+      ],
+      products: [
+        { formula: "NO", atoms: {N:1, O:1} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [4, 5, 4, 6],
+      concept: "<strong>4NH₃ + 5O₂ → 4NO + 6H₂O</strong>. Tahap pertama proses Ostwald untuk membuat asam nitrat industri. 12 atom H di kiri = 12 atom H di kanan (6×2).",
+      hint: "Mulai NH₃=4 → NO=4 (N setara) → H₂O=6 (H setara: 12=12) → cek O: 10=4+6=10 ✓"
+    },
+    {
+      name: "Reaksi Dikromat dengan FeSO₄",
+      reactants: [
+        { formula: "K₂Cr₂O₇", atoms: {K:2, Cr:2, O:7} },
+        { formula: "FeSO₄", atoms: {Fe:1, S:1, O:4} },
+        { formula: "H₂SO₄", atoms: {H:2, S:1, O:4} }
+      ],
+      products: [
+        { formula: "K₂SO₄", atoms: {K:2, S:1, O:4} },
+        { formula: "Cr₂(SO₄)₃", atoms: {Cr:2, S:3, O:12} },
+        { formula: "Fe₂(SO₄)₃", atoms: {Fe:2, S:3, O:12} },
+        { formula: "H₂O", atoms: {H:2, O:1} }
+      ],
+      answer: [1, 6, 7, 1, 1, 3, 7],
+      concept: "<strong>K₂Cr₂O₇ + 6FeSO₄ + 7H₂SO₄ → K₂SO₄ + Cr₂(SO₄)₃ + 3Fe₂(SO₄)₃ + 7H₂O</strong>. Reaksi titrasi redoks. Cr(VI) tereduksi ke Cr(III), Fe(II) teroksidasi ke Fe(III).",
+      hint: "Setarakan Cr (1 K₂Cr₂O₇ = 1 Cr₂(SO₄)₃), lalu Fe (6 FeSO₄ = 3 Fe₂(SO₄)₃), lalu seimbangkan S, O, H."
+    }
+  ]
+};
+
+/* ===== STATE ===== */
+let currentLevel = 'mudah';
+let currentPool = [...SOAL.mudah];
+let currentIndex = 0;
+let currentSoal = null;
+let coefficients = [];
+let timerInterval = null;
+let startTime = null;
+let elapsedTime = 0;
+let totalScore = 0;
+let totalSolved = 0;
+let streak = 0;
+let bestTime = Infinity;
+let history = [];
+let hintShown = false;
+let solvedThisQuestion = false;
+let questionNumber = 1;
+
+/* ===== HELPERS ===== */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderFormula(text) {
+  // Convert subscript numbers
+  return text
+    .replace(/₂/g, '<sub>2</sub>')
+    .replace(/₃/g, '<sub>3</sub>')
+    .replace(/₄/g, '<sub>4</sub>')
+    .replace(/₆/g, '<sub>6</sub>')
+    .replace(/₇/g, '<sub>7</sub>')
+    .replace(/₈/g, '<sub>8</sub>')
+    .replace(/₁₂/g, '<sub>12</sub>')
+    .replace(/\(SO₄\)₃/g, '(SO<sub>4</sub>)<sub>3</sub>')
+    .replace(/\(SO₄\)₂/g, '(SO<sub>4</sub>)<sub>2</sub>');
+}
+
+function computeAtoms(compound, coef) {
+  const result = {};
+  for (const [el, n] of Object.entries(compound.atoms)) {
+    result[el] = n * coef;
+  }
+  return result;
+}
+
+function mergeAtoms(list) {
+  const total = {};
+  list.forEach(a => {
+    for (const [el, n] of Object.entries(a)) {
+      total[el] = (total[el] || 0) + n;
+    }
+  });
+  return total;
+}
+
+function getAllElements() {
+  const els = new Set();
+  currentSoal.reactants.forEach(r => Object.keys(r.atoms).forEach(e => els.add(e)));
+  currentSoal.products.forEach(p => Object.keys(p.atoms).forEach(e => els.add(e)));
+  return [...els];
+}
+
+/* ===== TIMER ===== */
+function startTimer() {
+  clearInterval(timerInterval);
+  startTime = Date.now() - elapsedTime * 1000;
+  timerInterval = setInterval(() => {
+    elapsedTime = (Date.now() - startTime) / 1000;
+    const m = Math.floor(elapsedTime / 60).toString().padStart(2, '0');
+    const s = Math.floor(elapsedTime % 60).toString().padStart(2, '0');
+    const el = document.getElementById('timer-display');
+    el.textContent = `${m}:${s}`;
+    el.classList.toggle('danger', elapsedTime > 60);
+  }, 500);
+}
+function stopTimer() { clearInterval(timerInterval); }
+
+/* ===== RENDER ===== */
+function renderEquation() {
+  const eq = document.getElementById('eq-display');
+  let html = '';
+  const totalCompounds = currentSoal.reactants.length + currentSoal.products.length;
+  let compIdx = 0;
+
+  currentSoal.reactants.forEach((r, i) => {
+    if (i > 0) html += `<span class="eq-plus">+</span>`;
+    html += buildCompoundBlock(r, compIdx++);
+  });
+
+  html += `<span class="eq-arrow">→</span>`;
+
+  currentSoal.products.forEach((p, i) => {
+    if (i > 0) html += `<span class="eq-plus">+</span>`;
+    html += buildCompoundBlock(p, compIdx++);
+  });
+
+  eq.innerHTML = html;
+  attachInputListeners();
+}
+
+function buildCompoundBlock(compound, idx) {
+  const f = renderFormula(compound.formula);
+  return `
+    <div class="compound-block">
+      <div class="cb-formula">${f}</div>
+      <div class="cb-controls">
+        <button class="cb-btn" onclick="adjustCoef(${idx}, -1)">−</button>
+        <input class="cb-input" type="number" id="coef-${idx}" min="1" max="20"
+          value="${coefficients[idx]}" onchange="coefChange(${idx},this.value)">
+        <button class="cb-btn" onclick="adjustCoef(${idx}, 1)">+</button>
+      </div>
+    </div>`;
+}
+
+function attachInputListeners() {
+  coefficients.forEach((_, i) => {
+    const inp = document.getElementById(`coef-${i}`);
+    if (inp) inp.addEventListener('input', () => coefChange(i, inp.value));
+  });
+}
+
+function adjustCoef(idx, delta) {
+  const newVal = Math.max(1, Math.min(20, coefficients[idx] + delta));
+  coefficients[idx] = newVal;
+  const inp = document.getElementById(`coef-${idx}`);
+  if (inp) { inp.value = newVal; }
+  updateAtomRows();
+}
+
+function coefChange(idx, val) {
+  const n = parseInt(val) || 1;
+  coefficients[idx] = Math.max(1, Math.min(20, n));
+  const inp = document.getElementById(`coef-${idx}`);
+  if (inp) inp.value = coefficients[idx];
+  updateAtomRows();
+}
+
+function updateAtomRows() {
+  if (!currentSoal) return;
+
+  // Compute left (reactants)
+  const rIdx = currentSoal.reactants.length;
+  const leftAtoms = mergeAtoms(
+    currentSoal.reactants.map((r, i) => computeAtoms(r, coefficients[i]))
+  );
+  const rightAtoms = mergeAtoms(
+    currentSoal.products.map((p, i) => computeAtoms(p, coefficients[rIdx + i]))
+  );
+
+  const elements = getAllElements();
+  const maxCount = Math.max(...elements.map(e => Math.max(leftAtoms[e]||0, rightAtoms[e]||0)), 1);
+
+  let html = '';
+  let allBalanced = true;
+  elements.forEach(el => {
+    const l = leftAtoms[el] || 0;
+    const r = rightAtoms[el] || 0;
+    const balanced = l === r;
+    if (!balanced) allBalanced = false;
+    const lPct = (l / maxCount * 100).toFixed(1);
+    const rPct = (r / maxCount * 100).toFixed(1);
+    const cls = balanced ? 'balanced' : 'unbalanced';
+    const barCls = balanced ? 'bar-green' : 'bar-red';
+    html += `
+      <div class="ac-row">
+        <div class="ac-el">${el}</div>
+        <div class="ac-bar-wrap"><div class="ac-bar ${barCls}" style="width:${lPct}%"></div></div>
+        <div class="ac-count left ${cls}">${l}</div>
+        <div class="ac-count right ${cls}">${r}</div>
+        <div class="ac-bar-wrap"><div class="ac-bar ${barCls}" style="width:${rPct}%"></div></div>
+      </div>`;
+  });
+  document.getElementById('atom-rows').innerHTML = html;
+
+  // Auto-check if all balanced
+  if (allBalanced && !solvedThisQuestion) {
+    handleCorrect(true);
+  }
+}
+
+/* ===== QUESTION MANAGEMENT ===== */
+function loadQuestion() {
+  if (currentIndex >= currentPool.length) {
+    currentPool = shuffle(SOAL[currentLevel]);
+    currentIndex = 0;
+  }
+  currentSoal = currentPool[currentIndex];
+  const total = currentSoal.reactants.length + currentSoal.products.length;
+  coefficients = new Array(total).fill(1);
+  solvedThisQuestion = false;
+  hintShown = false;
+  elapsedTime = 0;
+
+  document.getElementById('rxn-name').textContent = currentSoal.name;
+  document.getElementById('card-title').textContent =
+    `Soal #${questionNumber} — Level ${currentLevel.charAt(0).toUpperCase()+currentLevel.slice(1)}`;
+
+  // Reset UI
+  document.getElementById('status-banner').className = 'status-banner checking';
+  document.getElementById('status-text').textContent = 'Atur koefisien hingga jumlah atom di kedua sisi setara.';
+  document.getElementById('concept-box').className = 'concept-box';
+  document.getElementById('hint-box').className = 'hint-box';
+
+  const progress = (totalSolved % 5) / 5 * 100;
+  document.getElementById('progress-fill').style.width = progress + '%';
+  document.getElementById('progress-lbl').textContent = `${totalSolved % 5} / 5`;
+
+  renderEquation();
+  updateAtomRows();
+  startTimer();
+}
+
+function nextQuestion() {
+  currentIndex++;
+  questionNumber++;
+  loadQuestion();
+}
+
+/* ===== LEVEL ===== */
+function setLevel(level, el) {
+  currentLevel = level;
+  document.querySelectorAll('.level-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentPool = shuffle(SOAL[level]);
+  currentIndex = 0;
+  loadQuestion();
+}
+
+/* ===== CHECK / FEEDBACK ===== */
+function checkAnswer() {
+  updateAtomRows(); // triggers auto-check if correct
+  const elements = getAllElements();
+  const rIdx = currentSoal.reactants.length;
+  const leftAtoms = mergeAtoms(
+    currentSoal.reactants.map((r, i) => computeAtoms(r, coefficients[i]))
+  );
+  const rightAtoms = mergeAtoms(
+    currentSoal.products.map((p, i) => computeAtoms(p, coefficients[rIdx + i]))
+  );
+  const allBalanced = elements.every(e => (leftAtoms[e]||0) === (rightAtoms[e]||0));
+  if (!allBalanced) {
+    document.getElementById('status-banner').className = 'status-banner wrong';
+    document.getElementById('status-text').textContent =
+      '❌ Belum setara! Perhatikan atom yang berwarna merah — jumlahnya harus sama di kedua sisi.';
+    streak = 0;
+    updateStats();
+  }
+}
+
+function handleCorrect(auto = false) {
+  if (solvedThisQuestion) return;
+  solvedThisQuestion = true;
+  stopTimer();
+
+  const t = Math.round(elapsedTime);
+  if (t < bestTime) bestTime = t;
+
+  const penalty = hintShown ? 0.7 : 1;
+  const timeBonus = Math.max(0, 30 - t);
+  const levelMul = {mudah:1, sedang:1.5, sulit:2.5}[currentLevel];
+  const pts = Math.round((50 + timeBonus) * levelMul * penalty);
+  totalScore += pts;
+  totalSolved++;
+  streak++;
+
+  document.getElementById('status-banner').className = 'status-banner correct';
+  document.getElementById('status-text').textContent =
+    `🎉 Sempurna! +${pts} poin! Diselesaikan dalam ${t} detik.`;
+
+  document.getElementById('concept-text').innerHTML = currentSoal.concept;
+  document.getElementById('concept-box').className = 'concept-box visible';
+
+  history.unshift({
+    rxn: currentSoal.name,
+    time: t,
+    score: pts,
+    level: currentLevel
+  });
+  renderHistory();
+  updateStats();
+
+  if (streak >= 1) launchConfetti();
+
+  const progress = (totalSolved % 5) / 5 * 100;
+  document.getElementById('progress-fill').style.width = progress + '%';
+  document.getElementById('progress-lbl').textContent = `${totalSolved % 5} / 5`;
+}
+
+function showHint() {
+  hintShown = true;
+  const hintEl = document.getElementById('hint-box');
+  hintEl.textContent = '💡 ' + currentSoal.hint;
+  hintEl.className = 'hint-box visible';
+}
+
+function resetCoefs() {
+  const total = currentSoal.reactants.length + currentSoal.products.length;
+  coefficients = new Array(total).fill(1);
+  coefficients.forEach((_, i) => {
+    const inp = document.getElementById(`coef-${i}`);
+    if (inp) inp.value = 1;
+  });
+  updateAtomRows();
+  document.getElementById('hint-box').className = 'hint-box';
+  document.getElementById('concept-box').className = 'concept-box';
+  document.getElementById('status-banner').className = 'status-banner checking';
+  document.getElementById('status-text').textContent = 'Atur koefisien hingga jumlah atom di kedua sisi setara.';
+  if (!solvedThisQuestion) { elapsedTime = 0; startTimer(); }
+}
+
+/* ===== STATS ===== */
+function updateStats() {
+  document.getElementById('stat-score').textContent = totalScore;
+  document.getElementById('stat-solved').textContent = totalSolved;
+  document.getElementById('stat-streak').textContent = streak;
+  document.getElementById('stat-best').textContent = bestTime === Infinity ? '—' : bestTime + 's';
+}
+
+function renderHistory() {
+  const card = document.getElementById('history-card');
+  const list = document.getElementById('history-list');
+  card.style.display = 'block';
+  list.innerHTML = history.slice(0, 6).map(h => `
+    <div class="history-item">
+      <span class="hi-rxn">${h.rxn}</span>
+      <span class="hi-time">⏱ ${h.time}s</span>
+      <span class="hi-score">+${h.score}</span>
+    </div>`).join('');
+}
+
+/* ===== CONFETTI ===== */
+function launchConfetti() {
+  const wrap = document.getElementById('confetti-wrap');
+  const colors = ['#6c63ff','#22d3a0','#f59e0b','#ff5c6a','#38bdf8'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left: ${Math.random()*100}vw;
+      top: -10px;
+      background: ${colors[Math.floor(Math.random()*colors.length)]};
+      animation-delay: ${Math.random()*0.8}s;
+      animation-duration: ${1.2+Math.random()*0.8}s;
+      transform: rotate(${Math.random()*360}deg);
+      width: ${6+Math.random()*8}px;
+      height: ${6+Math.random()*8}px;
+    `;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+}
+
+/* ===== MODE TOGGLE ===== */
+const modeBtn = document.getElementById('mode-toggle');
+function setMode(mode) {
+  if (mode === 'light') {
+    document.documentElement.classList.add('light-mode');
+    modeBtn.textContent = '🌞';
+  } else {
+    document.documentElement.classList.remove('light-mode');
+    modeBtn.textContent = '🌙';
+  }
+  localStorage.setItem('simulasi_mode', mode);
+}
+modeBtn.addEventListener('click', function() {
+  const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+  setMode(current === 'light' ? 'dark' : 'light');
+});
+// Pastikan mode langsung aktif saat halaman dimuat
+setMode(localStorage.getItem('simulasi_mode') || 'dark');
+
+/* ===== NAVIGASI HANDLER ===== */
+function handleKembali() {
+  window.location.href = 'materi.html';
+}
+
+function handleLatihan() {
+  window.location.href = 'latihan.html';
+}
+
+/* ===== INIT ===== */
+currentPool = shuffle(SOAL[currentLevel]);
+loadQuestion();
+</script>
+</body>
+</html>

@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stoikiometri — Kimia Kelas X</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root {
+    --bg: #050a14;
+    --bg2: #0a1628;
+    --bg3: #0f1e38;
+    --card: #0d1b30;
+    --card2: #111f36;
+    --border: rgba(56,130,255,0.15);
+    --primary: #3d8bff;
+    --primary-glow: rgba(61,139,255,0.18);
+    --secondary: #00e5b4;
+    --accent: #f5a623;
+    --danger: #ff4d6d;
+    --text: #e8f0fe;
+    --muted: #7a92b8;
+    --radius: 16px;
+    --font: 'Sora', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  .light-mode {
+    --bg: #f7fafc;
+    --bg2: #e2e8f0;
+    --bg3: #cbd5e1;
+    --card: #fff;
+    --card2: #f7fafc;
+    --border: #cbd5e1;
+    --primary: #0ea5e9;
+    --primary-glow: rgba(14,165,233,0.08);
+    --secondary: #10b981;
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --text: #222;
+    --muted: #4b5563;
+  }
+
+  .light-mode .hero h1,
+  .light-mode .section-header h2,
+  .light-mode .card h3 {
+    color: #222;
+    text-shadow: 0 2px 8px rgba(14,165,233,0.08);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .light-mode .card p,
+  .light-mode .hero p,
+  .light-mode .section-header p {
+    color: #4b5563;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 10%, rgba(61,139,255,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 90% 80%, rgba(0,229,180,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(245,166,35,0.03) 0%, transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+
+  .hero {
+    position: relative; z-index:1;
+    padding: 60px 24px 48px;
+    text-align: center;
+  }
+
+  .hero-tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--primary);
+    background: rgba(61,139,255,0.1);
+    border: 1px solid rgba(61,139,255,0.25);
+    border-radius: 100px; padding: 4px 14px; margin-bottom: 20px;
+  }
+
+
+  .hero h1 {
+    font-size: clamp(32px,6vw,64px);
+    font-weight: 800; line-height: 1.1;
+    background: linear-gradient(135deg, #e3eaf3 40%, #5db6f7 80%, #10b981 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+    transition: background 0.3s;
+  }
+
+  .light-mode .hero h1 {
+    background: linear-gradient(135deg, #3a7bbd 10%, #0ea5e9 60%, #10b981 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: 0 2px 8px rgba(14,165,233,0.08);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .hero p {
+    font-size: 16px; color: var(--muted); max-width: 560px; margin: 0 auto 32px;
+    line-height: 1.7;
+  }
+
+  .chapter-nav {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: center; padding: 0 24px 40px;
+    position: relative; z-index: 1;
+  }
+
+  .chapter-pill {
+    padding: 8px 18px; border-radius: 100px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--muted);
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .chapter-pill:hover { color: var(--text); border-color: var(--primary); background: var(--primary-glow); }
+  .chapter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 20px rgba(61,139,255,0.35); }
+
+  .main { max-width: 900px; margin: 0 auto; padding: 0 20px 80px; position: relative; z-index:1; }
+
+  .section { margin-bottom: 60px; scroll-margin-top: 80px; }
+
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 28px; padding-bottom: 18px;
+  }
+
+  .section-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+
+  .icon-blue { background: rgba(61,139,255,0.12); border: 1px solid rgba(61,139,255,0.25); }
+  .icon-green { background: rgba(0,229,180,0.1); border: 1px solid rgba(0,229,180,0.2); }
+  .icon-orange { background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.2); }
+  .icon-red { background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.2); }
+
+  .section-header h2 { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.2; }
+  .section-header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px; margin-bottom: 16px;
+    position: relative; overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    opacity: 0.5;
+  }
+  .card-green::before { background: linear-gradient(90deg, var(--secondary), var(--primary)); }
+  .card-orange::before { background: linear-gradient(90deg, var(--accent), #ff6b35); }
+  .card-red::before { background: linear-gradient(90deg, var(--danger), #ff6b35); }
+
+  .card h3 { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card p { font-size: 14px; color: var(--muted); line-height: 1.75; margin-bottom: 12px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card p strong { color: var(--text); }
+
+  .formula {
+    background: var(--bg);
+    border: 1px solid rgba(61,139,255,0.25);
+    border-left: 3px solid var(--primary);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 20px; margin: 14px 0;
+    font-family: var(--mono);
+    font-size: 15px; color: var(--primary);
+    letter-spacing: 0.3px;
+  }
+  .formula-green { border-left-color: var(--secondary); color: var(--secondary); border-color: rgba(0,229,180,0.2); }
+  .formula-orange { border-left-color: var(--accent); color: var(--accent); border-color: rgba(245,166,35,0.2); }
+  .formula-red { border-left-color: var(--danger); color: var(--danger); border-color: rgba(255,77,109,0.2); }
+
+  .example {
+    background: rgba(0,229,180,0.04);
+    border: 1px solid rgba(0,229,180,0.18);
+    border-radius: 12px;
+    padding: 18px; margin-top: 16px;
+  }
+  .example-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--secondary);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .example p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.75; }
+  .example .answer { color: var(--secondary); font-weight: 600; font-family: var(--mono); }
+
+  .highlight {
+    background: rgba(61,139,255,0.06);
+    border: 1px solid rgba(61,139,255,0.2);
+    border-radius: 12px;
+    padding: 16px 20px; margin: 14px 0;
+    font-size: 14px; color: var(--text);
+    line-height: 1.65; font-style: italic;
+    text-align: center;
+  }
+  .highlight-orange { background: rgba(245,166,35,0.06); border-color: rgba(245,166,35,0.2); }
+  .highlight-green { background: rgba(0,229,180,0.05); border-color: rgba(0,229,180,0.18); }
+  .highlight-red { background: rgba(255,77,109,0.06); border-color: rgba(255,77,109,0.2); }
+
+  .steps { list-style:none; margin: 14px 0; display: flex; flex-direction: column; gap: 10px; }
+  .steps li { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+    background: rgba(61,139,255,0.12); border: 1px solid rgba(61,139,255,0.3);
+    color: var(--primary); font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 14px 0; }
+  .data-table th {
+    background: var(--bg3); color: var(--muted);
+    font-weight: 700; padding: 10px 14px; text-align: center;
+    border: 1px solid var(--border); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .data-table td {
+    padding: 10px 14px; color: var(--text);
+    border: 1px solid rgba(255,255,255,0.05);
+    text-align: center; font-family: var(--mono);
+  }
+  .data-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  .highlight-cell { color: var(--danger) !important; font-weight: 700; }
+  .ok-cell { color: var(--secondary) !important; }
+
+  .mol-bridge {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px; margin: 16px 0;
+    text-align: center;
+  }
+  .mol-bridge h4 { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 20px; letter-spacing: 1px; text-transform: uppercase; }
+  .bridge-node {
+    background: rgba(61,139,255,0.1);
+    border: 1px solid rgba(61,139,255,0.25);
+    border-radius: 12px; padding: 14px 10px;
+  }
+  .bridge-node .label { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--primary); }
+  .bridge-node .desc { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .bridge-arrow {
+    font-size: 13px; color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .chip {
+    background: rgba(61,139,255,0.08); border: 1px solid rgba(61,139,255,0.2);
+    border-radius: 100px; padding: 4px 12px;
+    font-size: 11px; font-weight: 600; color: var(--primary);
+  }
+  .chip-green { background: rgba(0,229,180,0.08); border-color: rgba(0,229,180,0.2); color: var(--secondary); }
+  .chip-orange { background: rgba(245,166,35,0.08); border-color: rgba(245,166,35,0.2); color: var(--accent); }
+
+  .limiting-demo {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; margin: 16px 0;
+  }
+  .limiting-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .limiting-label { font-size: 13px; color: var(--muted); width: 80px; flex-shrink:0; font-family: var(--mono); }
+  .limiting-bar-wrap { flex: 1; background: var(--bg); border-radius: 6px; height: 28px; overflow: hidden; }
+  .limiting-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; font-size: 12px; font-weight: 600; transition: width 1s ease; }
+  .bar-blue { background: linear-gradient(90deg, var(--primary), #6ab0ff); color: #fff; }
+  .bar-red { background: linear-gradient(90deg, var(--danger), #ff8fa0); color: #fff; }
+  .limiting-value { font-family: var(--mono); font-size: 13px; color: var(--text); width: 60px; text-align: right; flex-shrink:0; }
+
+  .quiz-toggle {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+  }
+  .quiz-q {
+    padding: 16px 18px; cursor: pointer;
+    font-size: 14px; font-weight: 600; color: var(--text);
+    display: flex; justify-content: space-between; align-items: center;
+    transition: background 0.2s;
+    user-select: none;
+  }
+  .quiz-q:hover { background: var(--primary-glow); }
+  .quiz-q::after { content: '+'; color: var(--primary); font-size: 18px; transition: transform 0.2s; }
+  .quiz-q.open::after { transform: rotate(45deg); }
+  .quiz-a { display: none; padding: 0 18px 16px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .quiz-a.show { display: block; }
+  .quiz-a strong { color: var(--secondary); font-family: var(--mono); }
+
+  .summary {
+    background: linear-gradient(135deg, rgba(61,139,255,0.08), rgba(0,229,180,0.05));
+    border: 1px solid rgba(61,139,255,0.2);
+    border-radius: 16px; padding: 24px; margin-top: 16px;
+  }
+  .summary h4 { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 14px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .summary-item { display: flex; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .summary-item::before { content: '✓'; color: var(--secondary); font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+  .summary-item:last-child { margin-bottom: 0; }
+
+  .divider { height: 1px; background: var(--border); margin: 40px 0; }
+
+  .sticky-nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(5,10,20,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .sticky-link {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    text-decoration: none; padding: 5px 12px;
+    border-radius: 8px; transition: all 0.15s;
+  }
+  .sticky-link:hover { color: var(--text); background: var(--primary-glow); }
+
+  .back-top {
+    position: fixed; bottom: 24px; right: 24px;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; z-index: 100;
+    box-shadow: 0 4px 20px rgba(61,139,255,0.4);
+    border: none; transition: transform 0.2s;
+  }
+  .back-top:hover { transform: translateY(-3px); }
+
+  /* ========== NAVIGASI BAWAH ========== */
+  .bottom-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 32px 0 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  .btn-kembali {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 28px; border-radius: 100px;
+    font-family: var(--font); font-size: 15px; font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    border: 2px solid rgba(61,139,255,0.35);
+    color: var(--primary);
+    transition: all 0.22s;
+    text-decoration: none;
+  }
+  .btn-kembali:hover {
+    background: rgba(61,139,255,0.1);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(61,139,255,0.2);
+  }
+
+  .btn-latihan {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 15px 34px; border-radius: 100px;
+    font-family: var(--font); font-size: 15px; font-weight: 700;
+    cursor: pointer; border: none;
+    background: linear-gradient(135deg, #10b981, #3d8bff);
+    color: #fff;
+    box-shadow: 0 8px 28px rgba(16,185,129,0.3);
+    transition: all 0.22s;
+    text-decoration: none;
+  }
+  .btn-latihan:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 14px 36px rgba(16,185,129,0.45);
+  }
+
+  .bottom-nav-center {
+    font-size: 12px; color: var(--muted);
+    text-align: center; line-height: 1.6;
+  }
+  .bottom-nav-center span {
+    display: block; color: var(--secondary); font-weight: 600; font-size: 13px;
+  }
+
+  @media(max-width:640px) {
+    .bottom-nav { flex-direction: column; align-items: stretch; }
+    .btn-kembali, .btn-latihan { justify-content: center; }
+    .bottom-nav-center { order: -1; }
+  }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+</style>
+
+<!-- Mode toggle -->
+<div class="mode-toggle-wrap" style="position:fixed;top:12px;right:12px;z-index:999;">
+  <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+</div>
+
+<style>
+  .mode-toggle-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mode-toggle-btn:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    transform: scale(1.05);
+  }
+</style>
+
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">⚗️ Kimia Kelas X · KD 3.10</div>
+  <h1>Stoikiometri</h1>
+  <p>Pelajari hukum-hukum dasar kimia, konsep mol, perhitungan reaksi, dan pereaksi pembatas secara terstruktur dan interaktif.</p>
+</div>
+
+<!-- STICKY NAV -->
+
+
+<!-- CHAPTER NAV PILLS -->
+<div class="chapter-nav">
+  <a href="#persamaan-reaksi" class="chapter-pill active">⚖️ Persamaan Reaksi</a>
+  <a href="#hukum-dasar" class="chapter-pill">📜 Hukum Dasar Kimia</a>
+  <a href="#konsep-mol" class="chapter-pill">⚛️ Konsep Mol</a>
+  <a href="#komposisi-zat" class="chapter-pill">🧪 Komposisi Zat</a>
+  <a href="#pereaksi-pembatas" class="chapter-pill">🎯 Pereaksi Pembatas</a>
+</div>
+
+<div class="main">
+
+  <!-- SECTION 1: PERSAMAAN REAKSI -->
+  <div id="persamaan-reaksi" class="section materi-section">
+    <div class="section-header">
+      <div class="section-icon icon-blue">⚖️</div>
+      <div>
+        <h2>Persamaan Reaksi</h2>
+        <p>Kegiatan Pembelajaran 2 · Penulisan & Penyetaraan Reaksi Kimia</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📌 Konsep Dasar Persamaan Reaksi</h3>
+      <p>Persamaan reaksi adalah penulisan reaksi dengan menyatakan <strong>lambang unsur</strong> atau <strong>rumus kimia senyawa</strong> yang terlibat dalam reaksi.</p>
+      <div class="grid-2" style="margin-top:14px;">
+        <div style="background:rgba(61,139,255,0.08);border:1px solid rgba(61,139,255,0.2);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--primary);margin-bottom:6px;">⬅ Pereaksi (Reaktan)</div>
+          <div style="font-size:13px;color:var(--muted);">Zat yang berubah selama reaksi, ditulis di sebelah <strong style="color:var(--text)">kiri</strong> tanda panah</div>
+        </div>
+        <div style="background:rgba(0,229,180,0.08);border:1px solid rgba(0,229,180,0.2);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--secondary);margin-bottom:6px;">➡ Produk (Hasil Reaksi)</div>
+          <div style="font-size:13px;color:var(--muted);">Zat yang terbentuk dari reaksi, ditulis di sebelah <strong style="color:var(--text)">kanan</strong> tanda panah</div>
+        </div>
+      </div>
+      <div class="formula" style="margin-top:18px;font-size:16px;text-align:center;">
+        mA + nB → pC + qD<br>
+        <span style="font-size:12px;color:var(--muted);font-weight:400;">Reaktan &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Produk</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✏️ Aturan Penulisan Persamaan Reaksi</h3>
+      <p><strong>Koefisien Reaksi:</strong> Menyatakan jumlah partikel. Syarat persamaan setara:</p>
+      <div class="highlight">Jumlah atom dari setiap unsur di ruas kiri = Jumlah atom di ruas kanan</div>
+      <div class="formula" style="text-align:center; letter-spacing:0.5px;">
+        Urutan penyetaraan: Logam → Non Logam (bukan H & O) → H → O
+      </div>
+      <p style="margin-top:14px;"><strong>Wujud Zat:</strong> (s) padat · (l) cair · (g) gas · (aq) larutan</p>
+    </div>
+
+    <div class="card card-green">
+      <h3>🔬 Contoh Penyetaraan: Fe + O₂ → Fe₂O₃</h3>
+      <ul class="steps">
+        <li><div class="step-num">1</div><div>Fe kiri=1, kanan=2 → kalikan 2: <span style="font-family:var(--mono);color:var(--text);">2Fe + O₂ → Fe₂O₃</span></div></li>
+        <li><div class="step-num">2</div><div>O kiri=2, kanan=3 → kalikan 3/2: <span style="font-family:var(--mono);color:var(--text);">2Fe + 3/2 O₂ → Fe₂O₃</span></div></li>
+        <li><div class="step-num">3</div><div>Hilangkan pecahan (×2): <span style="font-family:var(--mono);color:var(--secondary);font-weight:700;">4Fe + 3O₂ → 2Fe₂O₃ ✓</span></div></li>
+      </ul>
+      <div class="example">
+        <div class="example-label">📌 Latihan dari Modul</div>
+        <p>Persamaan setara: <span class="answer">Mg(OH)₂ + 2HCl → MgCl₂ + 2H₂O</span><br>
+        Cek: Mg=1✓, O=2✓, H=4✓, Cl=2✓</p>
+      </div>
+    </div>
+
+    <div class="summary">
+      <h4>📋 Rangkuman Persamaan Reaksi</h4>
+      <div class="summary-item">Reaktan di kiri, produk di kanan tanda panah.</div>
+      <div class="summary-item">Jumlah atom reaktan harus sama dengan produk.</div>
+      <div class="summary-item">Rumus: Jumlah atom = Indeks × Koefisien.</div>
+      <div class="summary-item">Urutan penyetaraan: Logam → Non-logam (kec. H, O) → H → O.</div>
+    </div>
+  </div>
+
+
+
+  <!-- SECTION 2: HUKUM DASAR KIMIA -->
+  <div id="hukum-dasar" class="section materi-section" style="display:none;">
+    <div class="section-header">
+      <div class="section-icon icon-orange">📜</div>
+      <div>
+        <h2>Hukum-Hukum Dasar Kimia</h2>
+        <p>Kegiatan Pembelajaran 3 · Lima Hukum Fundamental</p>
+      </div>
+    </div>
+
+    <div class="card card-orange">
+      <h3>1️⃣ Hukum Kekekalan Massa (Lavoisier)</h3>
+      <div class="highlight highlight-orange">"Massa zat sebelum reaksi = massa zat sesudah reaksi (sistem tertutup)"</div>
+      <div class="formula formula-orange" style="text-align:center;">massa reaktan = massa produk</div>
+      <div class="example">
+        <div class="example-label">📌 Contoh Soal</div>
+        <p>300 g Ca₃(PO₄)₂ + 189,7 g H₂SO₄ → pupuk superfosfat<br>
+        <span class="answer">massa produk = 300 + 189,7 = 489,7 gram</span></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2️⃣ Hukum Perbandingan Tetap (Proust)</h3>
+      <div class="highlight">"Perbandingan massa unsur-unsur dalam suatu senyawa adalah tetap."</div>
+      <div class="example">
+        <div class="example-label">📌 Contoh</div>
+        <p>H₂O: H : O = 1 : 8 (selalu tetap di mana pun dibuat)</p>
+      </div>
+    </div>
+
+    <div class="card card-green">
+      <h3>3️⃣ Hukum Kelipatan Perbandingan (Dalton)</h3>
+      <div class="highlight highlight-green">"Jika massa satu unsur sama, massa unsur lain berbanding bilangan bulat sederhana."</div>
+      <p>NO vs NO₂: massa N dalam NO₂ : NO = <strong style="color:var(--secondary)">2 : 1</strong></p>
+    </div>
+
+    <div class="card">
+      <h3>4️⃣ Hukum Perbandingan Volum (Gay-Lussac)</h3>
+      <div class="highlight">"Volume gas bereaksi berbanding bilangan bulat sederhana (P, T sama)."</div>
+      <table class="data-table">
+        <thead><tr><th>Reaksi</th><th>Perbandingan Volume</th></tr></thead>
+        <tbody>
+          <tr><td>H₂ + Cl₂ → 2HCl</td><td class="ok-cell">1 : 1 : 2</td></tr>
+          <tr><td>C₃H₈ + 5O₂ → 3CO₂ + 4H₂O</td><td class="ok-cell">1 : 5 : 3 : 4</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card card-orange">
+      <h3>5️⃣ Hipotesis Avogadro</h3>
+      <div class="highlight highlight-orange">"Pada P,T sama, volume sama mengandung jumlah molekul yang sama."</div>
+      <div class="example">
+        <div class="example-label">📌 Contoh</div>
+        <p>N₂ + 3H₂ → 2NH₃. Tersedia 40 molekul N₂:<br>
+        <span class="answer">H₂ = 120 molekul · NH₃ = 80 molekul</span></p>
+      </div>
+    </div>
+
+    <div class="summary">
+      <h4>📋 Rangkuman Lima Hukum</h4>
+      <div class="summary-item"><strong>Lavoisier:</strong> Massa sebelum = sesudah (sistem tertutup).</div>
+      <div class="summary-item"><strong>Proust:</strong> Perbandingan massa unsur dalam senyawa selalu tetap.</div>
+      <div class="summary-item"><strong>Dalton:</strong> Massa unsur berbanding bilangan bulat sederhana.</div>
+      <div class="summary-item"><strong>Gay-Lussac:</strong> Volume gas berbanding bilangan bulat sederhana (P,T sama).</div>
+      <div class="summary-item"><strong>Avogadro:</strong> Volume sama → jumlah molekul sama (P,T sama).</div>
+    </div>
+  </div>
+
+
+
+  <!-- SECTION 3: KONSEP MOL -->
+  <div id="konsep-mol" class="section materi-section" style="display:none;">
+    <div class="section-header">
+      <div class="section-icon icon-blue">⚛️</div>
+      <div>
+        <h2>Konsep Mol</h2>
+        <p>Kegiatan Pembelajaran 4 · Ar, Mr, Mol, Rumus Empiris & Molekul</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚖️ Massa Atom Relatif (Ar) & Massa Molekul Relatif (Mr)</h3>
+      <div class="formula" style="text-align:center;">Mr = Σ (indeks × Ar)</div>
+      <div class="example">
+        <div class="example-label">📌 Contoh Menghitung Mr</div>
+        <p>Mr H₂SO₄ = 2+32+64 = <span class="answer">98</span> &nbsp;|&nbsp; Mr CO(NH₂)₂ = <span class="answer">60</span> &nbsp;|&nbsp; Mr Al₂(SO₄)₃ = <span class="answer">342</span></p>
+      </div>
+    </div>
+
+    <div class="card card-green">
+      <h3>🌉 Jembatan Mol · 1 mol = 6,022 × 10²³ partikel</h3>
+      <div class="mol-bridge">
+        <h4>🌉 Diagram Jembatan Mol</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div class="bridge-node"><div class="label">g</div><div class="desc">Massa (gram)</div></div>
+          <div class="bridge-node" style="border-color:rgba(0,229,180,0.4);background:rgba(0,229,180,0.1);">
+            <div class="label" style="color:var(--secondary);">n</div><div class="desc" style="color:var(--secondary);">Jumlah Mol</div>
+          </div>
+          <div class="bridge-node"><div class="label">X</div><div class="desc">Jumlah Partikel</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="bridge-arrow">n = g / Mr</div>
+          <div class="bridge-arrow">g = n × Mr</div>
+          <div class="bridge-arrow">n = X / Nₐ</div>
+          <div class="bridge-arrow">X = n × Nₐ</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="bridge-node" style="border-color:rgba(245,166,35,0.4);background:rgba(245,166,35,0.08);">
+            <div class="label" style="color:var(--accent);">V (STP)</div><div class="desc">Volume Gas</div>
+          </div>
+          <div class="bridge-node" style="border-color:rgba(245,166,35,0.4);background:rgba(245,166,35,0.08);">
+            <div class="label" style="color:var(--accent);">M</div><div class="desc">Molaritas</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="bridge-arrow">V = n × 22,4 L (STP)</div>
+          <div class="bridge-arrow">n = M × V (larutan)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-orange">
+      <h3>🔬 Rumus Empiris (RE) & Rumus Molekul (RM)</h3>
+      <div class="formula formula-orange" style="text-align:center;">RM = (RE)ⁿ &nbsp;|&nbsp; Mr(RM) = n × Mr(RE)</div>
+      <ul class="steps">
+        <li><div class="step-num">1</div><div>Tulis lambang unsur dan persentase massanya</div></li>
+        <li><div class="step-num">2</div><div>Bagi % massa dengan Ar masing-masing unsur</div></li>
+        <li><div class="step-num">3</div><div>Bagi semua dengan nilai terkecil → perbandingan sederhana = RE</div></li>
+        <li><div class="step-num">4</div><div>Gunakan Mr untuk mencari n → tentukan RM</div></li>
+      </ul>
+      <div class="example">
+        <div class="example-label">📌 Contoh: Mr=90, 40% C, 6,6% H, 53,4% O</div>
+        <p>mol C:H:O = 3,3:6,6:3,3 = 1:2:1 → RE = CH₂O (Mr=30)<br>
+        n = 90/30 = 3 → <span class="answer">RM = C₃H₆O₃</span></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>💡 Latihan Soal Konsep Mol</h3>
+      <div class="quiz-toggle">
+        <div class="quiz-q" onclick="toggleQuiz(this)">Massa dari 0,75 mol urea CO(NH₂)₂?</div>
+        <div class="quiz-a">Mr CO(NH₂)₂ = 60 g/mol → massa = 0,75 × 60 = <strong>45 gram</strong></div>
+      </div>
+      <div class="quiz-toggle">
+        <div class="quiz-q" onclick="toggleQuiz(this)">Berapa mol dalam 45 gram C₆H₁₂O₆?</div>
+        <div class="quiz-a">Mr = 180 → n = 45/180 = <strong>0,25 mol</strong></div>
+      </div>
+      <div class="quiz-toggle">
+        <div class="quiz-q" onclick="toggleQuiz(this)">Rumus empiris vanilla: 63,2% C, 5,2% H, 31,6% O?</div>
+        <div class="quiz-a">mol: C=5,27 H=5,2 O=1,98 → bagi 1,98: C≈8, H≈8, O=3 → <strong>C₈H₈O₃</strong></div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <h4>📋 Rangkuman Konsep Mol</h4>
+      <div class="summary-item">1 mol = 6,022 × 10²³ partikel (Bilangan Avogadro).</div>
+      <div class="summary-item">n = g/Mr = X/Nₐ = V/22,4 (STP) = M×V (larutan).</div>
+      <div class="summary-item">Gas non-STP: PV = nRT, R = 0,082 L·atm/mol·K.</div>
+      <div class="summary-item">RM = (RE)ⁿ → Mr(RM) = n × Mr(RE).</div>
+    </div>
+  </div>
+
+
+
+  <!-- SECTION 4: KOMPOSISI ZAT -->
+  <div id="komposisi-zat" class="section materi-section" style="display:none;">
+    <div class="section-header">
+      <div class="section-icon icon-green">🧪</div>
+      <div>
+        <h2>Komposisi Zat</h2>
+        <p>Kegiatan Pembelajaran 5 · Persen Massa, Hidrat & Perhitungan Reaksi</p>
+      </div>
+    </div>
+
+    <div class="card card-green">
+      <h3>📊 Persen Massa</h3>
+      <div class="formula formula-green" style="text-align:center;">% massa = (massa komponen / massa zat) × 100%</div>
+      <div class="formula formula-green" style="text-align:center;">% unsur teoritis = (indeks × Ar / Mr) × 100%</div>
+    </div>
+
+    <div class="card card-orange">
+      <h3>💎 Rumus Air Kristal (Hidrat)</h3>
+      <p>Hidrat: <span style="font-family:var(--mono);color:var(--accent);">ZatAnhidrat · xH₂O</span></p>
+      <div class="formula formula-orange" style="text-align:center;">mol garam : mol H₂O = 1 : x</div>
+      <div class="example">
+        <div class="example-label">📌 Contoh: CuSO₄·xH₂O, berkurang 36%</div>
+        <p>mol CuSO₄ = 64/159,5 = 0,4 &nbsp;|&nbsp; mol H₂O = 36/18 = 2<br>
+        Rasio 0,4 : 2 = 1 : 5 → <span class="answer">CuSO₄·5H₂O</span></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚗️ Perhitungan Kimia pada Persamaan Reaksi</h3>
+      <ul class="steps">
+        <li><div class="step-num">1</div><div>Tulis persamaan reaksi yang sudah <strong>setara</strong></div></li>
+        <li><div class="step-num">2</div><div>Ubah jumlah zat ke <strong>mol</strong></div></li>
+        <li><div class="step-num">3</div><div>Gunakan <strong>rasio koefisien = rasio mol</strong></div></li>
+        <li><div class="step-num">4</div><div>Konversi ke satuan yang diminta</div></li>
+      </ul>
+      <div class="quiz-toggle" style="margin-top:14px;">
+        <div class="quiz-q" onclick="toggleQuiz(this)">4 g CaCO₃ + HCl → CaCl₂ + H₂O + CO₂. Massa CaCl₂ & volume CO₂?</div>
+        <div class="quiz-a">n CaCO₃ = 4/100 = 0,04 mol<br>
+        massa CaCl₂ = 0,04 × 111 = <strong>4,44 gram</strong><br>
+        V CO₂ (STP) = 0,04 × 22,4 = <strong>0,896 L</strong></div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <h4>📋 Rangkuman Komposisi Zat</h4>
+      <div class="summary-item">% massa = (massa komponen / total) × 100%.</div>
+      <div class="summary-item">Hidrat: mol garam : mol H₂O = 1 : x.</div>
+      <div class="summary-item">Perhitungan reaksi: setarakan → mol → rasio koefisien → konversi.</div>
+    </div>
+  </div>
+
+
+
+  <!-- SECTION 5: PEREAKSI PEMBATAS -->
+  <div id="pereaksi-pembatas" class="section materi-section" style="display:none;">
+    <div class="section-header">
+      <div class="section-icon icon-red">🎯</div>
+      <div>
+        <h2>Pereaksi Pembatas</h2>
+        <p>Kegiatan Pembelajaran 5 · Limiting Reagent</p>
+      </div>
+    </div>
+
+    <div class="card card-red">
+      <h3>🔴 Apa itu Pereaksi Pembatas?</h3>
+      <div class="highlight highlight-red">"Reaktan yang habis lebih dahulu dan membatasi jumlah produk yang terbentuk."</div>
+    </div>
+
+    <div class="card">
+      <h3>📐 Cara Menentukan Pereaksi Pembatas</h3>
+      <div class="formula" style="text-align:center;">
+        Hasil bagi = mol reaktan / koefisiennya<br>
+        <span style="font-size:13px;color:var(--muted);">Nilai terkecil = Pereaksi Pembatas</span>
+      </div>
+      <ul class="steps">
+        <li><div class="step-num">1</div><div>Hitung mol masing-masing reaktan</div></li>
+        <li><div class="step-num">2</div><div>Bagi mol tiap reaktan dengan koefisiennya</div></li>
+        <li><div class="step-num">3</div><div>Hasil bagi <strong style="color:var(--danger);">terkecil</strong> = pereaksi pembatas</div></li>
+        <li><div class="step-num">4</div><div>Hitung produk & sisa reaktan berlebih</div></li>
+      </ul>
+    </div>
+
+    <div class="card card-green">
+      <h3>🧪 Contoh: 2NaOH + H₂SO₄ → Na₂SO₄ + 2H₂O</h3>
+      <p>Tersedia: 1 mol NaOH dan 1 mol H₂SO₄</p>
+      <div class="limiting-demo" style="margin-top:14px;">
+        <div class="limiting-row">
+          <div class="limiting-label">NaOH</div>
+          <div class="limiting-bar-wrap">
+            <div class="limiting-bar bar-red" style="width:50%;">1 mol ÷ 2 = 0,5</div>
+          </div>
+          <div class="limiting-value" style="color:var(--danger);">0,5 ← min</div>
+        </div>
+        <div class="limiting-row">
+          <div class="limiting-label">H₂SO₄</div>
+          <div class="limiting-bar-wrap">
+            <div class="limiting-bar bar-blue" style="width:100%;">1 mol ÷ 1 = 1,0</div>
+          </div>
+          <div class="limiting-value">1,0</div>
+        </div>
+        <div style="background:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.2);border-radius:8px;padding:12px;margin-top:14px;">
+          <div style="font-size:13px;color:var(--danger);font-weight:700;">🔴 Pereaksi Pembatas = NaOH</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px;">Sisa H₂SO₄ = 0,5 mol · Na₂SO₄ = 0,5 mol · H₂O = 1 mol</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚗️ Contoh: 3,2 g CH₄ + 16 g O₂</h3>
+      <div class="quiz-toggle">
+        <div class="quiz-q" onclick="toggleQuiz(this)">CH₄ + 2O₂ → CO₂ + 2H₂O. Siapa pereaksi pembatas & massa CO₂?</div>
+        <div class="quiz-a">n CH₄ = 3,2/16 = 0,2 ; n O₂ = 16/32 = 0,5<br>
+        CH₄: 0,2/1=0,2 ; O₂: 0,5/2=0,25<br>
+        <strong>PP = CH₄</strong> (0,2 &lt; 0,25)<br>
+        n CO₂ = 0,2 mol → massa = 0,2×44 = <strong>8,8 gram</strong></div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <h4>📋 Rangkuman Pereaksi Pembatas</h4>
+      <div class="summary-item">Pereaksi pembatas = reaktan yang habis lebih dahulu.</div>
+      <div class="summary-item">Cara tentukan: bagi mol ÷ koefisien → nilai terkecil = PP.</div>
+      <div class="summary-item">Produk dihitung dari pereaksi pembatas, bukan reaktan berlebih.</div>
+      <div class="summary-item">Sisa = mol mula-mula − mol terpakai berdasarkan PP.</div>
+    </div>
+  </div>
+
+  <!-- FOOTER INFO -->
+  <div style="text-align:center;padding:32px 0 20px;border-top:1px solid var(--border);">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Modul Kimia Kelas X · KD 3.10</div>
+    <div style="font-size:13px;color:var(--muted);">Penyusun: Wiwik Indah Kusumaningrum, S.Pd., M.Pd. · SMA Negeri 9 Semarang · 2020</div>
+  </div>
+
+  <!-- ===== NAVIGASI BAWAH: KEMBALI + LANJUT KE LATIHAN ===== -->
+  <div class="bottom-nav">
+
+    <!-- Tombol Kembali -->
+    <button class="btn-kembali" onclick="handleKembali()">
+      ← Kembali
+    </button>
+
+    <!-- Teks tengah -->
+    <div class="bottom-nav-center">
+      Selesai membaca materi?
+      <span>Uji pemahamanmu di simulasi ✨</span>
+    </div>
+
+    <!-- Tombol Lanjut ke Simulasi -->
+    <button class="btn-latihan" onclick="handleLatihan()">
+      📝 Lanjut ke Simulasi →
+    </button>
+
+  </div>
+
+</div><!-- end .main -->
+
+<!-- BACK TO TOP -->
+<button class="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+  function toggleQuiz(el) {
+    el.classList.toggle('open');
+    el.nextElementSibling.classList.toggle('show');
+  }
+
+
+  // Materi navigation: show only selected section
+  const pills = document.querySelectorAll('.chapter-pill');
+  const sectionIds = ['persamaan-reaksi','hukum-dasar','konsep-mol','komposisi-zat','pereaksi-pembatas'];
+  pills.forEach((pill, idx) => {
+    pill.addEventListener('click', function(e) {
+      e.preventDefault();
+      pills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      sectionIds.forEach((id, i) => {
+        const sec = document.getElementById(id);
+        if (sec) sec.style.display = (i === idx) ? '' : 'none';
+      });
+      // Scroll to top of materi
+      document.querySelector('.main').scrollIntoView({behavior:'smooth'});
+    });
+  });
+
+  // Animate bars on load
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.limiting-bar').forEach(b => {
+      const w = b.style.width;
+      b.style.width = '0';
+      setTimeout(() => { b.style.width = w; }, 400);
+    });
+  });
+
+  // ===== NAVIGASI HANDLER =====
+ function handleKembali() {
+    window.location.href = 'apersepsi-video.html'; // sesuaikan nama filenya
+  }
+
+function handleLatihan() {
+    window.location.href = 'simulasi.html';
+  }
+
+  // Mode toggle
+  const modeBtn = document.getElementById('mode-toggle');
+  function setMode(mode) {
+    if (mode === 'light') {
+      document.documentElement.classList.add('light-mode');
+      modeBtn.textContent = '🌞';
+    } else {
+      document.documentElement.classList.remove('light-mode');
+      modeBtn.textContent = '🌙';
+    }
+    localStorage.setItem('stoiki_mode', mode);
+  }
+  modeBtn.addEventListener('click', function() {
+    const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+    setMode(current === 'light' ? 'dark' : 'light');
+  });
+  // Pastikan mode langsung aktif saat halaman dimuat
+  setMode(localStorage.getItem('stoiki_mode') || 'dark');
+</script>
+</body>
+</html>

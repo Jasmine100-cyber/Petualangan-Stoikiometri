@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stoikiometri Interaktif</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+body {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 100vh; text-align: center;
+  padding: 60px 20px;
+}
+
+.badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.3);
+  border-radius: 100px; padding: 6px 18px;
+  font-size: 13px; color: var(--primary); margin-bottom: 28px;
+  font-family: var(--font-display); letter-spacing: 0.5px;
+}
+
+.main-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.5vw, 4rem);
+  font-weight: 800; line-height: 1.1;
+  background: linear-gradient(135deg, #fff 0%, var(--primary) 50%, var(--secondary) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 22px; max-width: 820px;
+}
+
+.main-sub {
+  font-size: 18px; color: var(--text-muted);
+  max-width: 480px; margin: 0 auto 44px; line-height: 1.65;
+}
+
+.chips {
+  display: flex; gap: 14px; justify-content: center;
+  flex-wrap: wrap; margin-bottom: 56px;
+}
+.chip {
+  background: rgba(17,34,64,0.9); border: 1px solid var(--card-border);
+  border-radius: 100px; padding: 7px 18px;
+  font-size: 13px; color: var(--secondary); font-family: monospace;
+}
+
+.cta-btn {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 18px 52px; border-radius: 100px;
+  font-family: var(--font-display); font-size: 19px; font-weight: 700;
+  cursor: pointer; border: none;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: #fff; box-shadow: 0 10px 44px rgba(14,165,233,0.38);
+  transition: all 0.25s; letter-spacing: 0.3px;
+}
+.cta-btn:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 18px 56px rgba(14,165,233,0.52); }
+
+.hint {
+  font-size: 12px; color: var(--text-muted); margin-top: 16px;
+  animation: hintBounce 2s infinite;
+}
+@keyframes hintBounce {
+  0%,100%{transform:translateY(0);} 50%{transform:translateY(5px);}
+}
+
+.features {
+  display: flex; gap: 24px; margin-top: 64px;
+  flex-wrap: wrap; justify-content: center; max-width: 700px;
+}
+.feat {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text-muted);
+}
+.feat-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--primary); flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div id="toast" class="toast"></div>
+
+<div class="mode-toggle-wrap">
+  <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+</div>
+
+<div class="badge">⚗️ &nbsp;Kimia SMA · Kelas XI</div>
+
+<h1 class="main-title">
+  Stoikiometri Interaktif:<br>
+  Menghitung Reaksi,<br>
+  Memahami Makna
+</h1>
+
+<p class="main-sub">
+  Jelajahi dunia stoikiometri lewat simulasi visual, latihan interaktif, dan pengalaman belajar yang terstruktur — dalam satu jam pembelajaran.
+</p>
+
+<div class="chips">
+  <span class="chip">N₂ + 3H₂ → 2NH₃</span>
+  <span class="chip">1 mol = 6,022 × 10²³</span>
+  <span class="chip">n = m / Mr</span>
+</div>
+
+<button class="cta-btn" onclick="navigateTo('mode.html')">
+  🚀 &nbsp;Mulai Petualangan Belajar
+</button>
+
+<script src="shared.js"></script>
+<script>
+  initParticles();
+  // Mode toggle
+  const modeBtn = document.getElementById('mode-toggle');
+  function setMode(mode) {
+    if (mode === 'light') {
+      document.documentElement.classList.add('light-mode');
+      modeBtn.textContent = '☀️';
+    } else {
+      document.documentElement.classList.remove('light-mode');
+      modeBtn.textContent = '🌙';
+    }
+    localStorage.setItem('stoiki_mode', mode);
+  }
+  modeBtn.onclick = function() {
+    const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+    setMode(current === 'light' ? 'dark' : 'light');
+  };
+  // Load mode
+  setMode(localStorage.getItem('stoiki_mode') || 'dark');
+</script>
+</body>
+</html>

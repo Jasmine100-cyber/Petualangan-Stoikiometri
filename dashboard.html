@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Guru — Stoikiometri Interaktif</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+body { background: var(--bg); }
+.refresh-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.25);
+  border-radius: 8px; padding: 7px 14px; color: var(--primary);
+  font-size: 12px; font-family: var(--font-display); cursor: pointer; transition: all 0.2s;
+}
+.refresh-btn:hover { background: rgba(14,165,233,0.2); }
+.empty-row td { text-align: center; color: var(--text-muted); padding: 36px; }
+.stage-badge {
+  font-size: 11px; padding: 3px 9px; border-radius: 100px;
+  font-family: var(--font-display); font-weight: 600;
+}
+.stage-selesai { background: rgba(16,185,129,0.15); color: var(--success); }
+.stage-active  { background: rgba(14,165,233,0.15); color: var(--primary); }
+.avg-display {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--font-display); font-size: 32px; font-weight: 800; color: #fff;
+}
+.light-mode .avg-display {
+  color: #222;
+}
+.light-mode .dash-title,
+.light-mode .dash-subtitle,
+.light-mode h3,
+.light-mode .stat-label,
+.light-mode .bar-name,
+.light-mode .data-table th,
+.light-mode .data-table td,
+.light-mode .section-box p {
+  color: #222;
+}
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div id="toast" class="toast"></div>
+
+<div class="mode-toggle-wrap" style="position:fixed;top:12px;left:12px;z-index:999;">
+  <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+</div>
+
+<nav class="top-nav">
+  <a href="index.html" class="nav-brand" onclick="navigateTo('index.html');return false;">⚗️ Stoikiometri<span>Interaktif</span></a>
+  <div class="nav-right">
+    <button class="refresh-btn" onclick="renderAll()">🔄 Refresh</button>
+    <a href="index.html" class="btn-back" onclick="navigateTo('index.html');return false;">← Keluar</a>
+  </div>
+</nav>
+
+<div class="dash-layout">
+  <div class="dash-header">
+    <div>
+      <div class="dash-title">📊 Dashboard Guru</div>
+      <div class="dash-subtitle" id="guru-welcome">Selamat datang!</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">🟢</div>
+      <div class="stat-val" id="stat-online">0</div>
+      <div class="stat-label">Siswa Sedang Online</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-val" id="stat-total">0</div>
+      <div class="stat-label">Total Siswa Terdaftar</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📈</div>
+      <div class="avg-display" id="stat-avg">—</div>
+      <div class="stat-label">Rata-rata Kelas (Latihan)</div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="section-box">
+    <h3>👥 Daftar Siswa &amp; Progress Real-Time</h3>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nama Siswa</th>
+            <th>Status</th>
+            <th>Tahap Saat Ini</th>
+            <th>Skor Pretest</th>
+            <th>Skor Latihan</th>
+            <th>Peningkatan</th>
+          </tr>
+        </thead>
+        <tbody id="siswa-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="section-box">
+    <h3>📊 Grafik Perbandingan Skor Siswa</h3>
+    <div class="bar-legend">
+      <span><div class="legend-dot" style="background:rgba(148,163,184,0.5)"></div> Pretest</span>
+      <span><div class="legend-dot" style="background:linear-gradient(90deg,var(--primary),var(--secondary))"></div> Latihan Akhir</span>
+    </div>
+    <div id="bar-chart"></div>
+  </div>
+
+  <!-- CLEAR DATA -->
+  <div class="section-box" style="border-color:rgba(239,68,68,0.2)">
+    <h3 style="color:var(--danger)">⚠️ Kelola Data</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Hapus semua data siswa untuk sesi baru. Tindakan ini tidak dapat dibatalkan.</p>
+    <button class="btn btn-outline btn-sm" onclick="clearData()" style="border-color:rgba(239,68,68,0.3);color:var(--danger)">🗑️ Hapus Semua Data Siswa</button>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+initParticles();
+
+// Mode toggle
+const modeBtn = document.getElementById('mode-toggle');
+function setMode(mode) {
+  if (mode === 'light') {
+    document.documentElement.classList.add('light-mode');
+    modeBtn.textContent = '☀️';
+  } else {
+    document.documentElement.classList.remove('light-mode');
+    modeBtn.textContent = '🌙';
+  }
+  localStorage.setItem('stoiki_mode', mode);
+}
+modeBtn.onclick = function() {
+  const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+  setMode(current === 'light' ? 'dark' : 'light');
+};
+setMode(localStorage.getItem('stoiki_mode') || 'dark');
+
+const guruName = sessionStorage.getItem('stoiki_guru');
+if (!guruName) { window.location.href = 'mode.html'; }
+document.getElementById('guru-welcome').textContent = `Halo, ${guruName}! 👋 Pantau progress siswa di sini.`;
+
+const stageMap = {
+  pretest: '📋 Pretest',
+  apersepsi: '💡 Apersepsi',
+  submateri: '📚 Materi',
+  simulasi: '🔬 Simulasi',
+  latihan: '✏️ Latihan',
+  selesai: '🏁 Selesai'
+};
+
+function renderAll() {
+  const students = DB.getStudents();
+  const withLat = students.filter(s => s.latihanScore !== null && s.latihanScore !== undefined);
+  const online = students.filter(s => s.online).length;
+  const avg = withLat.length ? Math.round(withLat.reduce((a, s) => a + s.latihanScore, 0) / withLat.length) : null;
+
+  document.getElementById('stat-online').textContent = online;
+  document.getElementById('stat-total').textContent = students.length;
+  document.getElementById('stat-avg').textContent = avg !== null ? avg : '—';
+
+  // Table
+  const tbody = document.getElementById('siswa-tbody');
+  if (!students.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-row">Belum ada siswa yang bergabung</td></tr>';
+  } else {
+    tbody.innerHTML = students.map((s, i) => {
+      const pre = s.pretestScore ?? null;
+      const lat = s.latihanScore ?? null;
+      const imp = (pre !== null && lat !== null) ? lat - pre : null;
+      const prePill = pre === null ? '<span class="score-pill sp-none">Belum</span>' : `<span class="score-pill ${pre >= 80 ? 'sp-good' : pre >= 60 ? 'sp-mid' : 'sp-low'}">${pre}</span>`;
+      const latPill = lat === null ? '<span class="score-pill sp-none">Belum</span>' : `<span class="score-pill ${lat >= 80 ? 'sp-good' : lat >= 60 ? 'sp-mid' : 'sp-low'}">${lat}</span>`;
+      const impStr = imp === null ? '<span class="score-pill sp-none">—</span>' : `<span class="score-pill ${imp >= 0 ? 'sp-good' : 'sp-low'}">${imp >= 0 ? '+' : ''}${imp}</span>`;
+      const stageBadge = `<span class="stage-badge ${s.stage === 'selesai' ? 'stage-selesai' : 'stage-active'}">${stageMap[s.stage] || s.stage}</span>`;
+      const onlineDot = s.online ? '<span class="online-dot"></span>' : '<span style="color:var(--text-muted);font-size:11px">○ </span>';
+      return `<tr>
+        <td>${i + 1}</td>
+        <td>${onlineDot}${s.name}</td>
+        <td>${s.online ? '<span style="font-size:12px;color:var(--success)">● Online</span>' : '<span style="font-size:12px;color:var(--text-muted)">○ Offline</span>'}</td>
+        <td>${stageBadge}</td>
+        <td>${prePill}</td>
+        <td>${latPill}</td>
+        <td>${impStr}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Bar chart
+  const chart = document.getElementById('bar-chart');
+  if (!students.length) {
+    chart.innerHTML = '<p style="font-size:13px;color:var(--text-muted);text-align:center;padding:20px">Belum ada data untuk ditampilkan</p>';
+    return;
+  }
+  chart.innerHTML = students.map(s => {
+    const pre = s.pretestScore || 0;
+    const lat = s.latihanScore || 0;
+    const shortName = s.name.length > 14 ? s.name.substring(0, 14) + '…' : s.name;
+    return `
+    <div class="bar-row">
+      <div class="bar-name">${shortName}</div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+        <div class="bar-track"><div class="bar-fill bar-pre" style="width:${pre}%">${pre > 5 ? pre : ''}</div></div>
+        <div class="bar-track"><div class="bar-fill bar-post" style="width:${lat}%">${lat > 5 ? lat : (lat === 0 ? '' : lat)}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearData() {
+  if (!confirm('Yakin ingin menghapus semua data siswa? Tindakan ini tidak bisa dibatalkan.')) return;
+  localStorage.removeItem('stoiki_students');
+  renderAll();
+  showToast('✅ Data siswa berhasil dihapus');
+}
+
+renderAll();
+// Auto-refresh every 8 seconds
+setInterval(renderAll, 8000);
+</script>
+</body>
+</html>

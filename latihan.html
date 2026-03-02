@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<!-- Mode toggle -->
+<div class="mode-toggle-wrap" style="position:fixed;top:12px;left:12px;z-index:999;">
+  <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+</div>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latihan & Evaluasi — Stoikiometri Interaktif</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+  .light-mode .section-title,
+  .light-mode .section-header .section-tag {
+    color: #222;
+    text-shadow: 0 2px 8px rgba(14,165,233,0.08);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .light-mode .section-desc,
+  .light-mode .question-text,
+  .light-mode .eval-stat .es-label,
+  .light-mode .comp-card h4,
+  .light-mode .comp-score,
+  .light-mode .improvement-badge,
+  .light-mode .review-q,
+  .light-mode .feedback-box {
+    color: #4b5563;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .light-mode .eval-stat .es-val,
+  .light-mode .section-title,
+  .light-mode .comp-score {
+    color: #222 !important;
+  }
+  .light-mode .eval-stat,
+  .light-mode .comp-card,
+  .light-mode .section-box {
+    background: #fff;
+    border-color: #cbd5e1;
+  }
+  .light-mode .option-btn {
+    color: #222;
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+  }
+  .light-mode .option-btn.correct {
+    background: #a7f3d0;
+    color: #10b981;
+    border-color: #10b981;
+  }
+  .light-mode .option-btn.wrong {
+    background: #fee2e2;
+    color: #ef4444;
+    border-color: #ef4444;
+  }
+/* EVALUASI */
+.eval-stats {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 16px;
+  margin-bottom: 24px;
+}
+@media(max-width:480px){ .eval-stats{grid-template-columns:1fr;} }
+.eval-stat {
+  background: var(--card); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 20px; text-align: center;
+}
+.eval-stat .es-val {
+  font-family: var(--font-display); font-size: 40px; font-weight: 800;
+}
+.es-green { color: var(--success); }
+.es-red   { color: var(--danger); }
+.es-blue  { color: var(--primary); }
+.eval-stat .es-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<script>
+  // Mode toggle
+  const modeBtn = document.getElementById('mode-toggle');
+  function setMode(mode) {
+    if (mode === 'light') {
+      document.documentElement.classList.add('light-mode');
+      modeBtn.textContent = '☀️';
+    } else {
+      document.documentElement.classList.remove('light-mode');
+      modeBtn.textContent = '🌙';
+    }
+    localStorage.setItem('stoiki_mode', mode);
+  }
+  modeBtn.addEventListener('click', function() {
+    const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+    setMode(current === 'light' ? 'dark' : 'light');
+  });
+  setMode(localStorage.getItem('stoiki_mode') || 'dark');
+</script>
+<canvas id="particle-canvas"></canvas>
+<div id="toast" class="toast"></div>
+
+<nav class="top-nav">
+  <a href="index.html" class="nav-brand" onclick="navigateTo('index.html');return false;">⚗️ Stoikiometri<span>Interaktif</span></a>
+  <div class="nav-right">
+    <div class="nav-user">
+      <div class="nav-avatar" id="nav-avatar">S</div>
+      <span id="nav-name">Siswa</span>
+    </div>
+  </div>
+</nav>
+
+<div class="progress-wrap" id="prog-wrap"><div class="progress-fill" id="prog-fill" style="width:83%"></div></div>
+<div class="progress-label" id="prog-label">Tahap 5 dari 6</div>
+
+<div class="student-layout">
+
+  <!-- ===== LATIHAN ===== -->
+  <div id="view-latihan">
+    <div class="section-header">
+      <div class="section-tag">✏️ Tahap 5 · Latihan</div>
+      <h2 class="section-title">Latihan Soal</h2>
+      <p class="section-desc">5 soal campuran konsep dan perhitungan. Jawab dan dapatkan umpan balik langsung!</p>
+    </div>
+    <div id="latihan-questions"></div>
+    <div class="flex-center mt-8">
+      <a href="simulasi.html" class="btn btn-outline btn-sm" onclick="navigateTo('simulasi.html');return false;">← Kembali</a>
+      <button class="btn btn-primary" style="max-width:280px;width:100%" onclick="submitLatihan()">🎯 Lihat Hasil Evaluasi</button>
+    </div>
+  </div>
+
+  <!-- ===== EVALUASI ===== -->
+  <div id="view-evaluasi" style="display:none">
+    <div class="section-header">
+      <div class="section-tag">🏆 Tahap 6 · Evaluasi</div>
+      <h2 class="section-title">Hasil Evaluasimu!</h2>
+    </div>
+
+    <div class="comparison-grid">
+      <div class="comp-card">
+        <h4>Skor Pretest</h4>
+        <div class="comp-score pre" id="ev-pre">—</div>
+        <div class="text-sm mt-4">Sebelum belajar</div>
+      </div>
+      <div class="comp-card">
+        <h4>Skor Latihan</h4>
+        <div class="comp-score post" id="ev-post">—</div>
+        <div class="text-sm mt-4">Setelah belajar</div>
+      </div>
+    </div>
+
+    <div class="text-center mb-4">
+      <div class="improvement-badge" id="ev-improve">+0 poin peningkatan 🎉</div>
+    </div>
+
+    <div class="eval-stats">
+      <div class="eval-stat"><div class="es-val es-green" id="ev-benar">0</div><div class="es-label">✅ Jawaban Benar</div></div>
+      <div class="eval-stat"><div class="es-val es-red"   id="ev-salah">0</div><div class="es-label">❌ Jawaban Salah</div></div>
+      <div class="eval-stat"><div class="es-val es-blue"  id="ev-pct">0%</div><div class="es-label">🎯 Akurasi</div></div>
+    </div>
+
+    <div class="section-box">
+      <h3>📖 Pembahasan Soal — Klik untuk Buka</h3>
+      <div id="review-list"></div>
+    </div>
+
+    <div class="flex-center mt-8" style="gap:12px">
+      <a href="index.html" class="btn btn-outline" onclick="navigateTo('index.html');return false;">🏠 Kembali ke Beranda</a>
+      <button class="btn btn-primary" style="max-width:240px;width:100%" onclick="ulangi()">🔄 Ulangi Pembelajaran</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="shared.js"></script>
+<script>
+const student = requireStudent('mode.html');
+setNavStudent();
+initParticles();
+
+const questions = [
+  {
+    q: 'Zat yang terletak di sebelah kiri tanda panah (→) dalam persamaan reaksi disebut …',
+    opts: ['Produk','Reaktan','Katalis','Koefisien'],
+    ans: 1,
+    explain: 'Zat di sebelah kiri panah adalah zat yang bereaksi, disebut reaktan atau pereaksi. Produk berada di sebelah kanan panah.'
+  },
+  {
+    q: 'Persamaan reaksi berikut belum setara: H₂ + O₂ → H₂O Koefisien yang tepat agar reaksi menjadi setara adalah …',
+    opts: ['1H₂ + 1O₂ → 1H₂O','2H₂ + 1O₂ → 2H₂O','1H₂ + 2O₂ → 2H₂O','2H₂ + 2O₂ → 2H₂O'],
+    ans: 1,
+    explain: 'Di ruas kanan terdapat 2 atom O (dalam 2H₂O), sehingga diperlukan 1 O₂. Agar atom H seimbang (4 atom), diperlukan 2H₂.'
+  },
+  {
+    q: 'Alasan utama persamaan reaksi harus disetarakan adalah karena …',
+    opts: ['Untuk mempercepat reaksi','Agar sesuai dengan hukum kekekalan massa','Untuk menentukan warna zat','Supaya reaksi menjadi eksoterm'],
+    ans: 1,
+    explain: 'Hukum kekekalan massa menyatakan bahwa jumlah massa (dan atom) sebelum dan sesudah reaksi harus sama.'
+  },
+  {
+    q: 'Perhatikan reaksi berikut: Fe + O₂ → Fe₂O₃ Koefisien yang benar setelah disetarakan adalah …',
+    opts: ['2Fe + O₂ → Fe₂O₃','3Fe + O₂ → Fe₂O₃','4Fe + 3O₂ → 2Fe₂O₃','2Fe + 3O₂ → Fe₂O₃'],
+    ans: 2,
+    explain: 'Untuk menyeimbangkan Fe dan O, diperoleh 4Fe + 3O₂ → 2Fe₂O₃ sehingga jumlah atom Fe dan O sama di kedua ruas.'
+  },
+  {
+    q: 'Dalam proses penyetaraan reaksi, yang boleh diubah adalah …',
+    opts: ['Indeks pada rumus kimia','Jenis unsur','Koefisien reaksi','Simbol unsur'],
+    ans: 2,
+    explain: 'Indeks tidak boleh diubah karena akan mengubah identitas zat. Yang diubah hanya koefisien di depan rumus kimia.'
+  },
+  {
+    q: 'Perhatikan reaksi berikut: Na + Cl₂ → NaCl Persamaan reaksi yang setara adalah …',
+    opts: ['Na + Cl₂ → NaCl₂','2Na + Cl₂ → 2NaCl','Na + 2Cl₂ → 2NaCl','2Na + 2Cl₂ → 2NaCl₂'],
+    ans: 1,
+    explain: 'Karena Cl₂ memiliki 2 atom Cl, maka diperlukan 2Na untuk menghasilkan 2NaCl agar atom Na dan Cl seimbang.'
+  },
+  {
+    q: 'Pada reaksi berikut: 2Mg + O₂ → 2MgO Jumlah atom oksigen di ruas kanan adalah …',
+    opts: ['1','2','3','4'],
+    ans: 1,
+    explain: 'Koefisien 2 pada MgO berarti terdapat 2 atom O (1 × 2), sehingga jumlah atom O di ruas kanan adalah 2.'
+  },
+  {
+    q: 'Urutan yang benar dalam menyetarakan reaksi adalah …',
+    opts: ['Atom O – atom H – atom logam','Atom H – atom O – atom logam','Atom logam – atom nonlogam (selain H dan O) – atom H – atom O','Atom O – atom logam – atom H'],
+    ans: 2,
+    explain: 'Strategi umum penyetaraan adalah menyeimbangkan atom logam terlebih dahulu, kemudian nonlogam selain H dan O, lalu H, dan terakhir O.'
+  },
+  {
+    q: 'Perhatikan reaksi berikut: Al + O₂ → Al₂O₃ Koefisien yang tepat untuk Al setelah disetarakan adalah …',
+    opts: ['2','3','4','6'],
+    ans: 2,
+    explain: 'Persamaan setara adalah 4Al + 3O₂ → 2Al₂O₃, sehingga koefisien Al adalah 4.'
+  },
+  {
+    q: 'Jika dalam suatu persamaan reaksi jumlah atom di ruas kiri dan kanan belum sama, maka reaksi tersebut dikatakan …',
+    opts: ['Reaksi eksoterm','Reaksi endoterm','Belum setara','Reaksi sempurna'],
+    ans: 2,
+    explain: 'Persamaan yang belum memiliki jumlah atom sama pada kedua ruas disebut belum setara dan harus disetarakan terlebih dahulu.'
+  }
+];
+
+let answers = {};
+
+function renderLatihan() {
+  const container = document.getElementById('latihan-questions');
+  container.innerHTML = questions.map((q, i) => `
+    <div class="question-card">
+      <div class="question-num">Soal ${i+1} dari ${questions.length}</div>
+      <div class="question-text">${q.q}</div>
+      <div class="options-grid" id="opts-${i}">
+        ${q.opts.map((o, j) => `
+          <button class="option-btn" onclick="pick(${i},${j})" id="opt-${i}-${j}">
+            <span class="option-label">${'ABCD'[j]}</span>${o}
+          </button>`).join('')}
+      </div>
+      <div class="feedback-box feedback-correct" id="fc-${i}">✅ Benar! ${q.explain}</div>
+      <div class="feedback-box feedback-wrong"   id="fw-${i}">❌ Kurang tepat. ${q.explain}</div>
+    </div>`).join('');
+}
+
+function pick(qi, oi) {
+  if (answers[qi] !== undefined) return;
+  answers[qi] = oi;
+  const q = questions[qi];
+  document.querySelectorAll(`#opts-${qi} .option-btn`).forEach((b, j) => {
+    b.disabled = true;
+    if (j === q.ans) b.classList.add('correct');
+    else if (j === oi) b.classList.add('wrong');
+  });
+  const isCorrect = oi === q.ans;
+  document.getElementById(isCorrect ? `fc-${qi}` : `fw-${qi}`).style.display = 'block';
+}
+
+function submitLatihan() {
+  if (Object.keys(answers).length < questions.length) {
+    showToast(`⚠️ Jawab semua soal dulu! (${Object.keys(answers).length}/${questions.length})`); return;
+  }
+
+  let score = 0;
+  questions.forEach((q, i) => { if (answers[i] === q.ans) score += 10; });
+  student.latihanScore = score;
+  student.stage = 'selesai';
+  student.online = false;
+  DB.upsertStudent(student);
+
+  const benar = questions.filter((q, i) => answers[i] === q.ans).length;
+  const salah = questions.length - benar;
+  const pre = student.pretestScore ?? 0;
+  const improve = score - pre;
+
+  document.getElementById('ev-pre').textContent = pre;
+  document.getElementById('ev-post').textContent = score;
+  document.getElementById('ev-benar').textContent = benar;
+  document.getElementById('ev-salah').textContent = salah;
+  document.getElementById('ev-pct').textContent = Math.round(benar / questions.length * 100) + '%';
+
+  const impEl = document.getElementById('ev-improve');
+  if (improve > 0) impEl.textContent = `+${improve} poin peningkatan 🎉`;
+  else if (improve === 0) impEl.textContent = `Skor tetap — terus semangat! 💪`;
+  else { impEl.style.background = 'rgba(239,68,68,0.1)'; impEl.style.borderColor = 'rgba(239,68,68,0.3)'; impEl.style.color = 'var(--danger)'; impEl.textContent = `${improve} poin — latihan lebih lagi ya! 📚`; }
+
+  document.getElementById('review-list').innerHTML = questions.map((q, i) => {
+    const ok = answers[i] === q.ans;
+    return `
+    <div class="review-item">
+      <div class="review-header" onclick="toggleReview(${i})">
+        <div class="review-status ${ok ? 'ok' : 'no'}">${ok ? '✅' : '❌'}</div>
+        <div class="review-q">Soal ${i+1}: ${q.q.substring(0, 65)}${q.q.length > 65 ? '...' : ''}</div>
+      </div>
+      <div class="review-body" id="rv-${i}">
+        <p>Jawabanmu: <strong style="color:${ok ? 'var(--success)' : 'var(--danger)'}">${q.opts[answers[i]]}</strong></p>
+        <p>Jawaban benar: <strong>${q.opts[q.ans]}</strong></p>
+        <p style="margin-top:6px">💡 ${q.explain}</p>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('view-latihan').style.display = 'none';
+  document.getElementById('view-evaluasi').style.display = 'block';
+  document.getElementById('prog-fill').style.width = '100%';
+  document.getElementById('prog-label').textContent = 'Tahap 6 dari 6 — Selesai! 🏁';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleReview(i) {
+  const el = document.getElementById(`rv-${i}`);
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+function ulangi() {
+  DB.clearCurrent();
+  navigateTo('mode.html');
+}
+
+student.stage = 'latihan';
+DB.upsertStudent(student);
+renderLatihan();
+</script>
+</body>
+</html>

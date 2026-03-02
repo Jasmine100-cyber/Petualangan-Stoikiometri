@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pretest — Stoikiometri Interaktif</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.result-card {
+  background:var(--card); border:1px solid var(--card-border);
+  border-radius:20px; padding:40px; text-align:center; margin-bottom:24px;
+}
+.result-score {
+  font-family:var(--font-display); font-size:80px; font-weight:800; line-height:1;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.result-label { color:var(--text-muted); font-size:15px; margin-top:8px; }
+.result-msg { font-size:16px; color:var(--text); margin-top:16px; }
+.info-box {
+  background:rgba(14,165,233,0.06); border:1px solid rgba(14,165,233,0.2);
+  border-radius:12px; padding:16px 20px; font-size:14px; color:var(--text-muted);
+  line-height:1.6; margin-bottom:20px; text-align:center;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 12px;
+}
+.light-mode .section-title {
+  color: #222;
+  text-shadow: 0 2px 8px rgba(14,165,233,0.08);
+}
+
+/* ========== NAVIGASI BAWAH ========== */
+.bottom-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 32px 0 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.btn-kembali {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 28px; border-radius: 100px;
+  font-family: var(--font-body); font-size: 15px; font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: 2px solid rgba(108,99,255,0.35);
+  color: var(--primary);
+  transition: all 0.22s;
+  text-decoration: none;
+}
+.btn-kembali:hover {
+  background: rgba(108,99,255,0.1);
+  border-color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(108,99,255,0.2);
+}
+
+.bottom-nav-center {
+  font-size: 12px; color: var(--muted);
+  text-align: center; line-height: 1.6;
+}
+.bottom-nav-center span {
+  display: block; color: var(--green); font-weight: 600; font-size: 13px;
+}
+
+@media(max-width:640px) {
+  .bottom-nav { flex-direction: column; align-items: stretch; }
+  .btn-kembali { justify-content: center; }
+  .bottom-nav-center { order: -1; }
+}
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div id="toast" class="toast"></div>
+
+<div class="mode-toggle-wrap">
+  <button id="mode-toggle" class="mode-toggle-btn" title="Ganti mode terang/gelap">🌙</button>
+</div>
+
+<!-- NAV -->
+<nav class="top-nav">
+  <a href="index.html" class="nav-brand" onclick="navigateTo('index.html');return false;">⚗️ Stoikiometri<span>Interaktif</span></a>
+  <div class="nav-right">
+    <div class="nav-user">
+      <div class="nav-avatar" id="nav-avatar">S</div>
+      <span id="nav-name">Siswa</span>
+    </div>
+  </div>
+</nav>
+
+<!-- PROGRESS -->
+<div class="progress-wrap"><div class="progress-fill" style="width:16%"></div></div>
+<div class="progress-label">Tahap 1 dari 6</div>
+
+<div class="student-layout">
+  <!-- === PRETEST FORM === -->
+  <div id="view-pretest">
+    <div class="section-header">
+      <div class="section-tag">📋 Tahap 1 · Diagnostik</div>
+      <h2 class="section-title">Pretest Awal</h2>
+      <p class="section-desc">5 soal pilihan ganda untuk mengetahui pemahaman awalmu. Santai saja, ini bukan penilaian akhir!</p>
+    </div>
+    <div id="pretest-questions"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 32px;">
+      <button class="btn-kembali" onclick="navigateTo('mode.html')" style="margin: 0;">
+        ← Kembali ke Mode
+      </button>
+      <button class="btn btn-primary" style="max-width:300px;" onclick="submitPretest()">✅ Selesaikan Pretest</button>
+    </div>
+  </div>
+
+  <!-- === PRETEST RESULT === -->
+  <div id="view-result" style="display:none">
+    <div class="section-header">
+      <div class="section-tag">🎯 Hasil Pretest</div>
+      <h2 class="section-title">Skor Awalmu!</h2>
+    </div>
+    <div class="result-card">
+      <div class="result-score" id="result-score">0</div>
+      <div class="result-label">dari 100 poin</div>
+      <div class="result-msg" id="result-msg"></div>
+    </div>
+    <div class="info-box">📊 Hasil ini tersimpan dan bisa dipantau oleh gurumu. Mari tingkatkan pemahaman di tahap berikutnya!</div>
+    <div class="flex-center">
+      <button class="btn btn-primary" style="max-width:300px;width:100%" onclick="navigateTo('apersepsi-video.html')">▶ Lanjut ke Apersepsi</button>
+    </div>
+  </div>
+
+
+</div>
+
+<script src="shared.js"></script>
+<script>
+const student = requireStudent('mode.html');
+setNavStudent();
+initParticles();
+
+// Mode toggle
+const modeBtn = document.getElementById('mode-toggle');
+function setMode(mode) {
+  if (mode === 'light') {
+    document.documentElement.classList.add('light-mode');
+    modeBtn.textContent = '☀️';
+  } else {
+    document.documentElement.classList.remove('light-mode');
+    modeBtn.textContent = '🌙';
+  }
+  localStorage.setItem('stoiki_mode', mode);
+}
+modeBtn.onclick = function() {
+  const current = document.documentElement.classList.contains('light-mode') ? 'light' : 'dark';
+  setMode(current === 'light' ? 'dark' : 'light');
+};
+setMode(localStorage.getItem('stoiki_mode') || 'dark');
+
+const questions = [
+  {
+    q: 'Persamaan reaksi kimia digunakan untuk menunjukkan …',
+    opts: ['Warna zat sebelum dan sesudah reaksi','Perubahan suhu selama reaksi','Perubahan zat pereaksi menjadi produk secara simbolik','Kecepatan reaksi berlangsung'],
+    ans: 2,
+    explain: 'Persamaan reaksi kimia menunjukkan perubahan zat pereaksi menjadi produk secara simbolik.'
+  },
+  {
+    q: 'Alasan utama suatu persamaan reaksi harus disetarakan adalah karena …',
+    opts: ['Agar terlihat lebih rapi','Sesuai dengan hukum kekekalan massa','Mengikuti aturan penamaan senyawa','Supaya reaksi berlangsung lebih cepat'],
+    ans: 1,
+    explain: 'Persamaan reaksi harus disetarakan sesuai dengan hukum kekekalan massa.'
+  },
+  {
+    q: 'Dalam proses penyetaraan reaksi, bagian yang boleh diubah adalah …',
+    opts: ['Indeks pada rumus kimia','Simbol unsur','Koefisien di depan rumus kimia','Jenis zat yang bereaksi'],
+    ans: 2,
+    explain: 'Dalam penyetaraan reaksi, koefisien di depan rumus kimia yang boleh diubah.'
+  },
+  {
+    q: 'Perhatikan reaksi berikut: H₂ + O₂ → H₂O Persamaan tersebut belum setara karena …',
+    opts: ['Jumlah atom H sudah sama, tetapi O belum sama','Jumlah atom O sudah sama, tetapi H belum sama','Semua atom sudah sama jumlahnya','Tidak ada pereaksi'],
+    ans: 0,
+    explain: 'Persamaan H₂ + O₂ → H₂O belum setara karena jumlah atom O di kiri 2, di kanan 1.'
+  },
+  {
+    q: 'Jika suatu reaksi dituliskan sebagai: 2H₂ + O₂ → 2H₂O Angka 2 di depan H₂O menunjukkan …',
+    opts: ['Jumlah jenis unsur','Jumlah atom dalam satu molekul','Perbandingan jumlah partikel atau mol zat','Nomor atom unsur'],
+    ans: 2,
+    explain: 'Angka 2 di depan H₂O menunjukkan perbandingan jumlah partikel atau mol zat.'
+  }
+];
+
+let answers = {};
+
+function renderQuestions() {
+  const container = document.getElementById('pretest-questions');
+  container.innerHTML = questions.map((q, i) => `
+    <div class="question-card">
+      <div class="question-num">Soal ${i+1} dari ${questions.length}</div>
+      <div class="question-text">${q.q}</div>
+      <div class="options-grid" id="opts-${i}">
+        ${q.opts.map((o, j) => `
+          <button class="option-btn" onclick="pick(${i},${j})" id="opt-${i}-${j}">
+            <span class="option-label">${'ABCD'[j]}</span>${o}
+          </button>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function pick(qi, oi) {
+  answers[qi] = oi;
+  document.querySelectorAll(`#opts-${qi} .option-btn`).forEach((b, j) => {
+    b.classList.toggle('selected', j === oi);
+  });
+}
+
+function submitPretest() {
+  if (Object.keys(answers).length < questions.length) {
+    showToast(`⚠️ Jawab semua soal dulu! (${Object.keys(answers).length}/${questions.length})`); return;
+  }
+  let score = 0;
+  questions.forEach((q, i) => { if (answers[i] === q.ans) score += 20; });
+
+  student.pretestScore = score;
+  student.stage = 'apersepsi';
+  DB.upsertStudent(student);
+
+  document.getElementById('result-score').textContent = score;
+  const msgs = [
+    [0, 20, '😊 Jangan khawatir! Belajar mulai dari yang dasar ya. Kamu bisa!'],
+    [21, 59, '📚 Lumayan! Mari perkuat pemahamanmu di tahap berikutnya.'],
+    [60, 79, '👍 Bagus! Kamu sudah punya dasar yang cukup baik.'],
+    [80, 100, '🌟 Luar biasa! Kamu sudah sangat paham dasar stoikiometri!']
+  ];
+  document.getElementById('result-msg').textContent =
+    msgs.find(([min, max]) => score >= min && score <= max)?.[2] || '';
+
+  document.getElementById('view-pretest').style.display = 'none';
+  document.getElementById('view-result').style.display = 'block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+renderQuestions();
+</script>
+</body>
+</html>
